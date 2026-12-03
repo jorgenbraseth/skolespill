@@ -1,0 +1,228 @@
+{
+  "id": "norsk-ordklasser",
+  "title": "Ordklasser",
+  "subject": "norsk",
+  "grades": [
+    3,
+    4,
+    5
+  ],
+  "items": [
+    {
+      "q": "Finn verbet: Hunden spiser.",
+      "a": "spiser",
+      "wrong": [
+        "hunden",
+        "stor",
+        "rød"
+      ]
+    },
+    {
+      "q": "Finn verbet: Jenta hopper høyt.",
+      "a": "hopper",
+      "wrong": [
+        "jenta",
+        "høyt",
+        "blå"
+      ]
+    },
+    {
+      "q": "Finn verbet: Vi leker i parken.",
+      "a": "leker",
+      "wrong": [
+        "parken",
+        "grønn",
+        "vi"
+      ]
+    },
+    {
+      "q": "Finn verbet: Bussen kjører fort.",
+      "a": "kjører",
+      "wrong": [
+        "bussen",
+        "fort",
+        "gul"
+      ]
+    },
+    {
+      "q": "Finn verbet: Han drikker melk.",
+      "a": "drikker",
+      "wrong": [
+        "melk",
+        "kald",
+        "han"
+      ]
+    },
+    {
+      "q": "Finn verbet: Fisken svømmer.",
+      "a": "svømmer",
+      "wrong": [
+        "fisken",
+        "rund",
+        "våt"
+      ]
+    },
+    {
+      "q": "Finn verbet: Jeg tegner en sol.",
+      "a": "tegner",
+      "wrong": [
+        "sol",
+        "varm",
+        "jeg"
+      ]
+    },
+    {
+      "q": "Finn verbet: Bestemor strikker en lue.",
+      "a": "strikker",
+      "wrong": [
+        "bestemor",
+        "lue",
+        "myk"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Jeg har en ball.",
+      "a": "ball",
+      "wrong": [
+        "har",
+        "jeg",
+        "rød"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Kua står ute.",
+      "a": "kua",
+      "wrong": [
+        "står",
+        "ute",
+        "sulten"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Vi bor i et hus.",
+      "a": "hus",
+      "wrong": [
+        "bor",
+        "vi",
+        "gammel"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Læreren skriver på tavla.",
+      "a": "tavla",
+      "wrong": [
+        "skriver",
+        "på",
+        "lang"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Sola skinner.",
+      "a": "sola",
+      "wrong": [
+        "skinner",
+        "varm",
+        "klar"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Du har en bok.",
+      "a": "bok",
+      "wrong": [
+        "har",
+        "du",
+        "tykk"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Bilen er blå.",
+      "a": "bilen",
+      "wrong": [
+        "er",
+        "blå",
+        "rask"
+      ]
+    },
+    {
+      "q": "Finn substantivet: Fuglen synger.",
+      "a": "fuglen",
+      "wrong": [
+        "synger",
+        "rask",
+        "hvit"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Hunden er stor.",
+      "a": "stor",
+      "wrong": [
+        "hunden",
+        "er",
+        "løper"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Eplet er rødt.",
+      "a": "rødt",
+      "wrong": [
+        "eplet",
+        "er",
+        "spiser"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Skogen er mørk.",
+      "a": "mørk",
+      "wrong": [
+        "skogen",
+        "er",
+        "går"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Kaka er god.",
+      "a": "god",
+      "wrong": [
+        "kaka",
+        "er",
+        "baker"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Teppet er mykt.",
+      "a": "mykt",
+      "wrong": [
+        "teppet",
+        "er",
+        "ligger"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Katten er glad.",
+      "a": "glad",
+      "wrong": [
+        "katten",
+        "er",
+        "klatrer"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Veien er lang.",
+      "a": "lang",
+      "wrong": [
+        "veien",
+        "er",
+        "går"
+      ]
+    },
+    {
+      "q": "Finn adjektivet: Fjellet er høyt.",
+      "a": "høyt",
+      "wrong": [
+        "fjellet",
+        "er",
+        "klatrer"
+      ]
+    }
+  ]
+}

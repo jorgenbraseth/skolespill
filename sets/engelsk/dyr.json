@@ -1,0 +1,101 @@
+{
+  "id": "engelsk-dyr",
+  "title": "Dyr på engelsk",
+  "subject": "engelsk",
+  "grades": [
+    2,
+    3,
+    4
+  ],
+  "prompt": "Hva heter dette på engelsk?",
+  "items": [
+    {
+      "q": "hund",
+      "a": "dog"
+    },
+    {
+      "q": "katt",
+      "a": "cat"
+    },
+    {
+      "q": "hest",
+      "a": "horse"
+    },
+    {
+      "q": "ku",
+      "a": "cow"
+    },
+    {
+      "q": "gris",
+      "a": "pig"
+    },
+    {
+      "q": "sau",
+      "a": "sheep"
+    },
+    {
+      "q": "geit",
+      "a": "goat"
+    },
+    {
+      "q": "kanin",
+      "a": "rabbit"
+    },
+    {
+      "q": "fugl",
+      "a": "bird"
+    },
+    {
+      "q": "fisk",
+      "a": "fish"
+    },
+    {
+      "q": "bjørn",
+      "a": "bear"
+    },
+    {
+      "q": "ulv",
+      "a": "wolf"
+    },
+    {
+      "q": "rev",
+      "a": "fox"
+    },
+    {
+      "q": "elg",
+      "a": "moose"
+    },
+    {
+      "q": "ørn",
+      "a": "eagle"
+    },
+    {
+      "q": "ugle",
+      "a": "owl"
+    },
+    {
+      "q": "frosk",
+      "a": "frog"
+    },
+    {
+      "q": "slange",
+      "a": "snake"
+    },
+    {
+      "q": "løve",
+      "a": "lion"
+    },
+    {
+      "q": "elefant",
+      "a": "elephant"
+    },
+    {
+      "q": "sebra",
+      "a": "zebra"
+    },
+    {
+      "q": "kylling",
+      "a": "chicken"
+    }
+  ]
+}

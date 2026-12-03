@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "subjects": {
+    "matte": {
+      "name": "Matte",
+      "emoji": "🔢"
+    },
+    "norsk": {
+      "name": "Norsk",
+      "emoji": "📖"
+    },
+    "engelsk": {
+      "name": "Engelsk",
+      "emoji": "🇬🇧"
+    },
+    "samfunnsfag": {
+      "name": "Samfunnsfag",
+      "emoji": "🌍"
+    }
+  },
+  "sets": [
+    {
+      "id": "matte-pluss-10",
+      "file": "matte/pluss-10.json",
+      "title": "Pluss til 10",
+      "subject": "matte",
+      "grades": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "matte-pluss-20",
+      "file": "matte/pluss-20.json",
+      "title": "Pluss til 20",
+      "subject": "matte",
+      "grades": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "matte-minus-20",
+      "file": "matte/minus-20.json",
+      "title": "Minus til 20",
+      "subject": "matte",
+      "grades": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "matte-pluss-100",
+      "file": "matte/pluss-100.json",
+      "title": "Pluss til 100",
+      "subject": "matte",
+      "grades": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": "matte-gange-2-5",
+      "file": "matte/gange-2-5.json",
+      "title": "Gangetabellen 2, 3, 4, 5",
+      "subject": "matte",
+      "grades": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": "matte-gange-6-9",
+      "file": "matte/gange-6-9.json",
+      "title": "Gangetabellen 6–9",
+      "subject": "matte",
+      "grades": [
+        4,
+        5
+      ]
+    },
+    {
+      "id": "matte-gange-alle",
+      "file": "matte/gange-alle.json",
+      "title": "Hele gangetabellen",
+      "subject": "matte",
+      "grades": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "matte-deling",
+      "file": "matte/deling.json",
+      "title": "Deling",
+      "subject": "matte",
+      "grades": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "norsk-ordklasser",
+      "file": "norsk/ordklasser.json",
+      "title": "Ordklasser",
+      "subject": "norsk",
+      "grades": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "norsk-dobbel-konsonant",
+      "file": "norsk/dobbel-konsonant.json",
+      "title": "Dobbel konsonant",
+      "subject": "norsk",
+      "grades": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "engelsk-dyr",
+      "file": "engelsk/dyr.json",
+      "title": "Dyr på engelsk",
+      "subject": "engelsk",
+      "grades": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "engelsk-farger-tall",
+      "file": "engelsk/farger-tall.json",
+      "title": "Farger og tall",
+      "subject": "engelsk",
+      "grades": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "engelsk-verb-fortid",
+      "file": "engelsk/verb-fortid.json",
+      "title": "Uregelrette verb – fortid",
+      "subject": "engelsk",
+      "grades": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "id": "samfunnsfag-hovedsteder",
+      "file": "samfunnsfag/hovedsteder.json",
+      "title": "Hovedsteder i Europa",
+      "subject": "samfunnsfag",
+      "grades": [
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "id": "samfunnsfag-fylker",
+      "file": "samfunnsfag/fylker.json",
+      "title": "Fylker og byer i Norge",
+      "subject": "samfunnsfag",
+      "grades": [
+        4,
+        5,
+        6
+      ]
+    }
+  ]
+}

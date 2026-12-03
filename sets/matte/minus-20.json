@@ -1,0 +1,21 @@
+{
+  "id": "matte-minus-20",
+  "title": "Minus til 20",
+  "subject": "matte",
+  "grades": [
+    2,
+    3
+  ],
+  "prompt": "Regn ut",
+  "generator": {
+    "type": "subtract",
+    "a": [
+      5,
+      20
+    ],
+    "b": [
+      1,
+      10
+    ]
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "id": "norsk-dobbel-konsonant",
+  "title": "Dobbel konsonant",
+  "subject": "norsk",
+  "grades": [
+    2,
+    3,
+    4
+  ],
+  "prompt": "Hvilket ord er riktig skrevet?",
+  "items": [
+    {
+      "q": "Årstid etter våren",
+      "a": "sommer",
+      "wrong": [
+        "somer",
+        "sommmer"
+      ]
+    },
+    {
+      "q": "Dyr som sier mjau",
+      "a": "katt",
+      "wrong": [
+        "kattt",
+        "kaatt"
+      ]
+    },
+    {
+      "q": "Du drikker kaffe eller te av den",
+      "a": "kopp",
+      "wrong": [
+        "koppp",
+        "kopppe"
+      ]
+    },
+    {
+      "q": "Her spiser du maten av",
+      "a": "tallerken",
+      "wrong": [
+        "talerken",
+        "tallerkeen"
+      ]
+    },
+    {
+      "q": "Du har dem på hendene om vinteren",
+      "a": "votter",
+      "wrong": [
+        "vottter",
+        "votterr"
+      ]
+    },
+    {
+      "q": "Skrånende grunn du går oppover",
+      "a": "bakke",
+      "wrong": [
+        "bakkke",
+        "bakkee"
+      ]
+    },
+    {
+      "q": "Stort kjøretøy med mange seter",
+      "a": "buss",
+      "wrong": [
+        "busss",
+        "bussss"
+      ]
+    },
+    {
+      "q": "To hjul du tråkker på",
+      "a": "sykkel",
+      "wrong": [
+        "sykel",
+        "sykkell"
+      ]
+    },
+    {
+      "q": "Rund ting du sparker i fotball",
+      "a": "ball",
+      "wrong": [
+        "balll",
+        "baall"
+      ]
+    },
+    {
+      "q": "Tiden mellom kveld og morgen",
+      "a": "natt",
+      "wrong": [
+        "nattt",
+        "nnatt"
+      ]
+    },
+    {
+      "q": "Tynn, flat kake stekt i stekepanne",
+      "a": "pannekake",
+      "wrong": [
+        "panekake",
+        "pannekaake"
+      ]
+    },
+    {
+      "q": "Her svømmer du, med vann i",
+      "a": "basseng",
+      "wrong": [
+        "bassang",
+        "bassseng"
+      ]
+    },
+    {
+      "q": "Der barn leker i sand",
+      "a": "sandkasse",
+      "wrong": [
+        "sandkase",
+        "sandkassse"
+      ]
+    },
+    {
+      "q": "Insekt med store vinger som flyr rundt blomster",
+      "a": "sommerfugl",
+      "wrong": [
+        "somerfugl",
+        "sommerfulg"
+      ]
+    },
+    {
+      "q": "Lys du har i lomma",
+      "a": "lommelykt",
+      "wrong": [
+        "lomelykt",
+        "lommelykk"
+      ]
+    },
+    {
+      "q": "Lyser på himmelen om natten",
+      "a": "stjerne",
+      "wrong": [
+        "stjene",
+        "stjeerne"
+      ]
+    },
+    {
+      "q": "Glad følelse, som når ting går bra",
+      "a": "lykke",
+      "wrong": [
+        "lykee",
+        "lykkke"
+      ]
+    },
+    {
+      "q": "Har hank og tut, brukes til å helle",
+      "a": "kanne",
+      "wrong": [
+        "kane",
+        "kannne"
+      ]
+    }
+  ]
+}

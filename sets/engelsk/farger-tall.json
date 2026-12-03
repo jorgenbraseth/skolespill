@@ -1,0 +1,93 @@
+{
+  "id": "engelsk-farger-tall",
+  "title": "Farger og tall",
+  "subject": "engelsk",
+  "grades": [
+    1,
+    2,
+    3
+  ],
+  "prompt": "Hva heter dette på engelsk?",
+  "items": [
+    {
+      "q": "rød",
+      "a": "red"
+    },
+    {
+      "q": "blå",
+      "a": "blue"
+    },
+    {
+      "q": "grønn",
+      "a": "green"
+    },
+    {
+      "q": "gul",
+      "a": "yellow"
+    },
+    {
+      "q": "svart",
+      "a": "black"
+    },
+    {
+      "q": "hvit",
+      "a": "white"
+    },
+    {
+      "q": "oransje",
+      "a": "orange"
+    },
+    {
+      "q": "brun",
+      "a": "brown"
+    },
+    {
+      "q": "rosa",
+      "a": "pink"
+    },
+    {
+      "q": "grå",
+      "a": "grey"
+    },
+    {
+      "q": "fem",
+      "a": "five"
+    },
+    {
+      "q": "sju",
+      "a": "seven"
+    },
+    {
+      "q": "åtte",
+      "a": "eight"
+    },
+    {
+      "q": "ti",
+      "a": "ten"
+    },
+    {
+      "q": "elleve",
+      "a": "eleven"
+    },
+    {
+      "q": "tolv",
+      "a": "twelve"
+    },
+    {
+      "q": "femten",
+      "a": "fifteen"
+    },
+    {
+      "q": "seksten",
+      "a": "sixteen"
+    },
+    {
+      "q": "nitten",
+      "a": "nineteen"
+    },
+    {
+      "q": "tjue",
+      "a": "twenty"
+    }
+  ]
+}

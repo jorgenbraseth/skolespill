@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Skolespill</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Spill og lær: gangetabellen, engelsk, norsk og mer!">
+  <meta name="theme-color" content="#0b1030">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Skolespill">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="topbar" class="topbar">
+    <button id="btn-home" class="icon-btn" type="button" aria-label="Til arkaden">🏠</button>
+    <h1 class="brand">Skolespill</h1>
+    <div class="topbar-right">
+      <button id="btn-player" class="player-btn" type="button" aria-label="Bytt spiller" hidden>
+        <span id="player-avatar" aria-hidden="true"></span>
+        <span id="player-name"></span>
+      </button>
+      <button id="btn-mute" class="icon-btn" type="button" aria-label="Lyd av" aria-pressed="false">🔊</button>
+    </div>
+  </header>
+
+  <div id="offline-banner" class="banner" role="status" hidden>
+    📡 Ingen nett. Bare nedlastede oppgaver kan spilles.
+  </div>
+
+  <main id="main">
+    <noscript><p class="notice">Skolespill trenger JavaScript for å fungere.</p></noscript>
+
+    <section id="screen-profiles" class="screen" aria-labelledby="h-profiles" hidden>
+      <h2 id="h-profiles" class="screen-title">🙋 Hvem spiller?</h2>
+      <div id="profile-list" class="profile-grid"></div>
+    </section>
+
+    <section id="screen-arcade" class="screen" aria-labelledby="h-arcade" hidden>
+      <h2 id="h-arcade" class="screen-title">🕹️ Arkaden</h2>
+      <p class="screen-sub" id="arcade-hello"></p>
+      <div id="game-list" class="game-grid"></div>
+    </section>
+
+    <section id="screen-sets" class="screen" aria-labelledby="h-sets" hidden>
+      <div class="sets-head">
+        <h2 id="h-sets" class="screen-title">📚 Velg oppgaver</h2>
+        <span id="sets-game" class="chip"></span>
+      </div>
+      <div id="subject-tabs" class="tabs" role="group" aria-label="Fag"></div>
+      <div class="sets-tools">
+        <label class="check"><input type="checkbox" id="chk-all-grades"> <span>Alle trinn</span></label>
+        <button id="btn-dl-all" class="btn btn-small" type="button">⬇️ Last ned alle</button>
+      </div>
+      <div id="set-list" class="set-grid"></div>
+      <p id="sets-empty" class="notice" hidden></p>
+    </section>
+
+    <section id="screen-result" class="screen result" aria-labelledby="h-result" hidden>
+      <h2 id="h-result" class="screen-title result-title"></h2>
+      <p id="result-set" class="screen-sub"></p>
+      <div id="result-stars" class="stars" role="img" aria-label=""></div>
+      <p id="result-record" class="record" hidden>🏆 Ny rekord!</p>
+      <dl class="result-stats">
+        <div><dt>Poeng</dt><dd id="res-score">0</dd></div>
+        <div><dt>Riktige</dt><dd id="res-correct">0</dd></div>
+        <div><dt>Første forsøk</dt><dd id="res-first">0</dd></div>
+      </dl>
+      <div class="result-actions">
+        <button id="btn-again" class="btn btn-primary btn-xl" type="button">▶ Spill igjen</button>
+        <div class="result-secondary"><button id="btn-other" class="btn btn-big" type="button">📚 Andre</button>
+        <button id="btn-arcade" class="btn btn-big" type="button">🕹️ Arkaden</button></div>
+      </div>
+    </section>
+  </main>
+
+  <section id="screen-play" class="play" aria-label="Spill" hidden>
+    <div id="stage" class="stage"><canvas id="game-canvas"></canvas></div>
+    <div class="play-btns">
+      <button id="btn-pause" class="play-btn" type="button" aria-label="Pause"></button>
+      <button id="btn-quit" class="play-btn" type="button" aria-label="Avslutt spillet"></button>
+    </div>
+  </section>
+
+  <dialog id="dlg-profile" class="dlg" aria-labelledby="dlg-profile-title">
+    <form id="form-profile" method="dialog" novalidate>
+      <h2 id="dlg-profile-title">Ny spiller</h2>
+      <label class="field">
+        <span>✏️ Navn</span>
+        <input id="in-name" type="text" maxlength="14" autocomplete="off" required placeholder="Skriv navnet ditt">
+      </label>
+      <fieldset class="field">
+        <legend>🙂 Figur</legend>
+        <div id="avatar-grid" class="avatar-grid"></div>
+      </fieldset>
+      <fieldset class="field">
+        <legend>🎒 Trinn</legend>
+        <div id="grade-grid" class="grade-grid"></div>
+      </fieldset>
+      <p id="profile-error" class="form-error" role="alert" hidden></p>
+      <div class="dlg-actions">
+        <button id="btn-profile-delete" class="btn btn-danger" type="button" hidden>🗑️ Slett</button>
+        <span class="spacer"></span>
+        <button id="btn-profile-cancel" class="btn" type="button">Avbryt</button>
+        <button class="btn btn-primary" type="submit">Lagre</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-message" class="dlg dlg-small" aria-labelledby="dlg-msg-title">
+    <div class="dlg-emoji" id="dlg-msg-emoji" aria-hidden="true"></div>
+    <h2 id="dlg-msg-title"></h2>
+    <p id="dlg-msg-text"></p>
+    <div id="dlg-msg-actions" class="dlg-actions"></div>
+  </dialog>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

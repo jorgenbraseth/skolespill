@@ -1,0 +1,93 @@
+{
+  "id": "samfunnsfag-hovedsteder",
+  "title": "Hovedsteder i Europa",
+  "subject": "samfunnsfag",
+  "grades": [
+    5,
+    6,
+    7
+  ],
+  "prompt": "Hva er hovedstaden i",
+  "items": [
+    {
+      "q": "Finland",
+      "a": "Helsingfors"
+    },
+    {
+      "q": "Danmark",
+      "a": "København"
+    },
+    {
+      "q": "Sverige",
+      "a": "Stockholm"
+    },
+    {
+      "q": "Hellas",
+      "a": "Athen"
+    },
+    {
+      "q": "Østerrike",
+      "a": "Wien"
+    },
+    {
+      "q": "Polen",
+      "a": "Warszawa"
+    },
+    {
+      "q": "Italia",
+      "a": "Roma"
+    },
+    {
+      "q": "Portugal",
+      "a": "Lisboa"
+    },
+    {
+      "q": "Tyskland",
+      "a": "Berlin"
+    },
+    {
+      "q": "Frankrike",
+      "a": "Paris"
+    },
+    {
+      "q": "Spania",
+      "a": "Madrid"
+    },
+    {
+      "q": "Nederland",
+      "a": "Amsterdam"
+    },
+    {
+      "q": "Belgia",
+      "a": "Brussel"
+    },
+    {
+      "q": "Irland",
+      "a": "Dublin"
+    },
+    {
+      "q": "Island",
+      "a": "Reykjavík"
+    },
+    {
+      "q": "Tsjekkia",
+      "a": "Praha"
+    },
+    {
+      "q": "Ungarn",
+      "a": "Budapest"
+    },
+    {
+      "q": "Bulgaria",
+      "a": "Sofia"
+    },
+    {
+      "q": "Sveits",
+      "a": "Bern"
+    },
+    {
+      "q": "Storbritannia",
+      "a": "London"
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "engelsk-verb-fortid",
+  "title": "Uregelrette verb – fortid",
+  "subject": "engelsk",
+  "grades": [
+    5,
+    6,
+    7
+  ],
+  "prompt": "Hva er fortid av",
+  "items": [
+    {
+      "q": "go",
+      "a": "went",
+      "wrong": [
+        "goed",
+        "gone"
+      ]
+    },
+    {
+      "q": "see",
+      "a": "saw",
+      "wrong": [
+        "seed",
+        "seen"
+      ]
+    },
+    {
+      "q": "come",
+      "a": "came",
+      "wrong": [
+        "comed",
+        "come"
+      ]
+    },
+    {
+      "q": "take",
+      "a": "took",
+      "wrong": [
+        "taked",
+        "taken"
+      ]
+    },
+    {
+      "q": "make",
+      "a": "made",
+      "wrong": [
+        "maked",
+        "maded"
+      ]
+    },
+    {
+      "q": "give",
+      "a": "gave",
+      "wrong": [
+        "gived",
+        "given"
+      ]
+    },
+    {
+      "q": "write",
+      "a": "wrote",
+      "wrong": [
+        "writed",
+        "written"
+      ]
+    },
+    {
+      "q": "eat",
+      "a": "ate",
+      "wrong": [
+        "eated",
+        "eaten"
+      ]
+    },
+    {
+      "q": "drink",
+      "a": "drank",
+      "wrong": [
+        "drinked",
+        "drunk"
+      ]
+    },
+    {
+      "q": "run",
+      "a": "ran",
+      "wrong": [
+        "runned",
+        "run"
+      ]
+    },
+    {
+      "q": "know",
+      "a": "knew",
+      "wrong": [
+        "knowed",
+        "known"
+      ]
+    },
+    {
+      "q": "think",
+      "a": "thought",
+      "wrong": [
+        "thinked",
+        "think"
+      ]
+    },
+    {
+      "q": "find",
+      "a": "found",
+      "wrong": [
+        "finded",
+        "find"
+      ]
+    },
+    {
+      "q": "buy",
+      "a": "bought",
+      "wrong": [
+        "buyed",
+        "buy"
+      ]
+    },
+    {
+      "q": "bring",
+      "a": "brought",
+      "wrong": [
+        "bringed",
+        "bring"
+      ]
+    },
+    {
+      "q": "teach",
+      "a": "taught",
+      "wrong": [
+        "teached",
+        "teach"
+      ]
+    },
+    {
+      "q": "begin",
+      "a": "began",
+      "wrong": [
+        "beginned",
+        "begun"
+      ]
+    },
+    {
+      "q": "sing",
+      "a": "sang",
+      "wrong": [
+        "singed",
+        "sung"
+      ]
+    },
+    {
+      "q": "swim",
+      "a": "swam",
+      "wrong": [
+        "swimmed",
+        "swum"
+      ]
+    },
+    {
+      "q": "fly",
+      "a": "flew",
+      "wrong": [
+        "flyed",
+        "flown"
+      ]
+    },
+    {
+      "q": "speak",
+      "a": "spoke",
+      "wrong": [
+        "speaked",
+        "spoken"
+      ]
+    },
+    {
+      "q": "break",
+      "a": "broke",
+      "wrong": [
+        "breaked",
+        "broken"
+      ]
+    }
+  ]
+}

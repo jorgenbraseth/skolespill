@@ -1,0 +1,22 @@
+{
+  "id": "matte-pluss-10",
+  "title": "Pluss til 10",
+  "subject": "matte",
+  "grades": [
+    1,
+    2
+  ],
+  "prompt": "Regn ut",
+  "generator": {
+    "type": "add",
+    "a": [
+      0,
+      10
+    ],
+    "b": [
+      0,
+      10
+    ],
+    "maxResult": 10
+  }
+}

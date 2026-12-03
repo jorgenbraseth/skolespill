@@ -1,0 +1,21 @@
+{
+  "id": "matte-gange-6-9",
+  "title": "Gangetabellen 6–9",
+  "subject": "matte",
+  "grades": [
+    4,
+    5
+  ],
+  "prompt": "Regn ut",
+  "generator": {
+    "type": "multiply",
+    "a": [
+      6,
+      9
+    ],
+    "b": [
+      1,
+      10
+    ]
+  }
+}

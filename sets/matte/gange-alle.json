@@ -1,0 +1,22 @@
+{
+  "id": "matte-gange-alle",
+  "title": "Hele gangetabellen",
+  "subject": "matte",
+  "grades": [
+    4,
+    5,
+    6
+  ],
+  "prompt": "Regn ut",
+  "generator": {
+    "type": "multiply",
+    "a": [
+      1,
+      10
+    ],
+    "b": [
+      1,
+      10
+    ]
+  }
+}

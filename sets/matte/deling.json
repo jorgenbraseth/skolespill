@@ -1,0 +1,22 @@
+{
+  "id": "matte-deling",
+  "title": "Deling",
+  "subject": "matte",
+  "grades": [
+    4,
+    5,
+    6
+  ],
+  "prompt": "Regn ut",
+  "generator": {
+    "type": "divide",
+    "divisor": [
+      2,
+      10
+    ],
+    "quotient": [
+      1,
+      10
+    ]
+  }
+}

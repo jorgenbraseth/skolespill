@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Test: Svar-Invaders</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #result { position: fixed; left: 8px; bottom: 8px; right: 8px; z-index: 5; color: #9f9;
+            font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<pre id="result"></pre>
+<script type="module">
+import { createQuestionSource } from '../js/questions.js';
+import * as invaders from '../js/games/invaders.js';
+
+// Pick a set via ?set=items for the item-deck sample; default is a multiply generator.
+const sets = {
+  multiply: { id: 'test-gange', title: 'Gange', subject: 'matte', grades: [4], prompt: 'Regn ut',
+              generator: { type: 'multiply', a: [6, 9], b: [1, 10] } },
+  items: { id: 'test-verb', title: 'Verb', subject: 'engelsk', grades: [5], prompt: 'Hva er fortid av',
+           items: [
+             { q: 'go', a: 'went', wrong: ['goed', 'gone'] },
+             { q: 'see', a: 'saw', wrong: ['seen', 'seed'] },
+             { q: 'buy', a: 'bought', wrong: ['buyed', 'boughten'] },
+             { q: 'eat', a: 'ate' }, { q: 'run', a: 'ran' }, { q: 'take', a: 'took' } ] },
+};
+const params = new URLSearchParams(location.search);
+const set = sets[params.get('set')] || sets.multiply;
+
+const sound = { play: (n) => console.log('sound:', n) };
+const out = document.getElementById('result');
+window.__game = invaders.start(document.getElementById('c'), {
+  source: createQuestionSource(set, { options: 4 }),
+  sound,
+  roundLength: Number(params.get('len')) || 20,
+  onEnd: (r) => { window.__result = r; out.textContent = JSON.stringify(r, null, 2); console.log('onEnd', r); },
+});
+</script>
+</body>
+</html>

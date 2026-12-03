@@ -1,0 +1,77 @@
+{
+  "id": "samfunnsfag-fylker",
+  "title": "Fylker og byer i Norge",
+  "subject": "samfunnsfag",
+  "grades": [
+    4,
+    5,
+    6
+  ],
+  "prompt": "Hvilket fylke ligger byen i?",
+  "items": [
+    {
+      "q": "Drammen",
+      "a": "Buskerud"
+    },
+    {
+      "q": "Tromsø",
+      "a": "Troms"
+    },
+    {
+      "q": "Bodø",
+      "a": "Nordland"
+    },
+    {
+      "q": "Hamar",
+      "a": "Innlandet"
+    },
+    {
+      "q": "Skien",
+      "a": "Telemark"
+    },
+    {
+      "q": "Tønsberg",
+      "a": "Vestfold"
+    },
+    {
+      "q": "Fredrikstad",
+      "a": "Østfold"
+    },
+    {
+      "q": "Lillestrøm",
+      "a": "Akershus"
+    },
+    {
+      "q": "Kristiansand",
+      "a": "Agder"
+    },
+    {
+      "q": "Stavanger",
+      "a": "Rogaland"
+    },
+    {
+      "q": "Bergen",
+      "a": "Vestland"
+    },
+    {
+      "q": "Trondheim",
+      "a": "Trøndelag"
+    },
+    {
+      "q": "Alta",
+      "a": "Finnmark"
+    },
+    {
+      "q": "Sandefjord",
+      "a": "Vestfold"
+    },
+    {
+      "q": "Lillehammer",
+      "a": "Innlandet"
+    },
+    {
+      "q": "Sandvika",
+      "a": "Akershus"
+    }
+  ]
+}
