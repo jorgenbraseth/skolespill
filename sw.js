@@ -1,5 +1,5 @@
 // Skolespill service worker. Bump CACHE_VERSION whenever shell files change.
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const SHELL_CACHE = 'skolespill-shell-' + CACHE_VERSION;
 const SETS_CACHE = 'skolespill-sets'; // not versioned: holds user-downloaded problem sets
 

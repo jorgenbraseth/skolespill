@@ -10,9 +10,13 @@ export const meta = {
 
 // ---------------------------------------------------------------- constants
 const W_LANDSCAPE = 800, W_PORTRAIT = 480;   // logical width per orientation
-const MIN_H = 480, MAX_H = 1100;     // logical height clamp
+const W_PHONE = 640;                 // logical width for narrow landscape phones (css width < 700)
+const MIN_H = 320, MAX_H = 1100;     // logical height clamp
+const COMPACT_H = 470;               // landscape + logical height below this => compact layout
 let W = W_LANDSCAPE;                 // current logical width (set in resize)
-const HUD_H = 112;                   // top band height
+// Layout values that differ between the normal and the compact (short landscape phone) layout.
+let compact = false;
+let HUD_H = 112;                     // top band height
 const FONT = '"Trebuchet MS", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 const LIVES = 3;
@@ -23,21 +27,33 @@ const DRIFT = 6;                     // px/s slow continuous descent (keeps roun
 const EDGE_MARGIN = 10;
 const MAX_SPACING = 170;
 
-const PX = 4;                        // pixel size of sprites
-const ALIEN_W = 11 * PX, ALIEN_H = 8 * PX;
-const LABEL_GAP = 6, LABEL_H = 46;
-const ALIEN_TOTAL_H = ALIEN_H + LABEL_GAP + LABEL_H;   // sprite + label box
+let PX = 4;                          // pixel size of sprites
+let ALIEN_W = 11 * PX, ALIEN_H = 8 * PX;
+let LABEL_GAP = 6, LABEL_H = 46;
+let ALIEN_TOTAL_H = ALIEN_H + LABEL_GAP + LABEL_H;   // sprite + label box
 
-const CANNON_W = 13 * PX, CANNON_H = 8 * PX;
-const PLAYER_BOTTOM = 26;            // distance from canvas bottom to cannon bottom
+let CANNON_W = 13 * PX, CANNON_H = 8 * PX;
+let PLAYER_BOTTOM = 26;              // distance from canvas bottom to cannon bottom
+function applyLayout(c) {
+  compact = c;
+  PX = c ? 3 : 4;
+  ALIEN_W = 11 * PX; ALIEN_H = 8 * PX;
+  LABEL_GAP = c ? 4 : 6; LABEL_H = c ? 40 : 46;
+  ALIEN_TOTAL_H = ALIEN_H + LABEL_GAP + LABEL_H;
+  CANNON_W = 13 * PX; CANNON_H = 8 * PX;
+  PLAYER_BOTTOM = c ? 14 : 26;
+  HUD_H = c ? 58 : 112;
+}
 const KEY_SPEED = 430;               // px/s ship speed with keyboard
 const GLIDE_SPEED = 1500;            // px/s max speed gliding to pointer
 const BULLET_SPEED = 760;
 
-const SHELL_BTN_W = 125;            // css px reserved top-right for the app shell's pause/close buttons
+const SHELL_BTN_W = 125, SHELL_BTN_H = 64;   // css px reserved top-right for the shell's pause/close buttons
+const MIN_LABEL_CSS = 16;            // answer labels never render smaller than this (css px)
+const REF_TRAVEL = 400;              // formation travel (logical px) the base step/drift values were tuned for
 const GENTLE_QUESTIONS = 3;          // first N questions of a round are slower...
 const GENTLE_FACTOR = 0.7;           // ...at this fraction of normal formation speed
-const SMALL_SCREEN = 360;            // css px: min(parent w, h) below this shows the "best on tablet" message
+const PORTRAIT_CRAMPED = 400;        // css px: portrait and narrower than this => "Snu telefonen" hint
 const INTRO_CYCLE = 4;               // s: one drag demo (first half) + one tap demo (second half)
 
 const REVEAL_OK = 1.2, REVEAL_FAIL = 2.2, END_BANNER = 1.5, LEVEL_BANNER = 1.4;
@@ -116,7 +132,8 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   // ---- game state
   const state = {
     phase: 'play',          // 'play' | 'reveal' | 'end'
-    gate: null,             // 'small' | 'intro' | null: full-screen message that freezes the game
+    gate: null,             // 'rotate' | 'intro' | null: full-screen message that freezes the game
+    playAnyway: false,      // user pressed "Spill likevel" on the rotate hint
     paused: false,
     t: 0,                   // running time (s)
     score: 0, lives: LIVES,
@@ -143,14 +160,20 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   // 'touch' or 'key': decides which how-to-play variant is shown; follows the latest input.
   let inputMode = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'touch' : 'key';
   let smallButton = null;   // {x,y,w,h} logical rect of the "Spill likevel" button
+  let padL = 14, padR = 14; // logical px kept free at the left/right edge (notch, very wide screens)
+  const probe = document.createElement('div');   // measures env(safe-area-inset-*) in css px
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+    'padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(probe);
   let raf = 0, lastTs = 0, stopped = false, ended = false, pointerId = null;
 
   // ------------------------------------------------------------ layout/resize
   function resize() {
     const pw = Math.max(1, parent.clientWidth), ph = Math.max(1, parent.clientHeight);
     const dpr = window.devicePixelRatio || 1;
-    W = ph > pw ? W_PORTRAIT : W_LANDSCAPE;
+    W = ph > pw ? W_PORTRAIT : (pw < 700 ? W_PHONE : W_LANDSCAPE);
     H = clamp(Math.round(W * ph / pw), MIN_H, MAX_H);
+    applyLayout(pw >= ph && H < COMPACT_H);
     scale = Math.min(pw / W, ph / H);
     offX = (pw - W * scale) / 2;
     offY = (ph - H * scale) / 2;
@@ -161,9 +184,27 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     canvas.height = Math.round(ph * dpr);
     ctx.setTransform(canvas.width / pw, 0, 0, canvas.height / ph, 0, 0);
     player.x = clamp(player.x, CANNON_W / 2, W - CANNON_W / 2);
+    // side padding: notch insets, and at least ~20 css px on very wide aspect ratios
+    const cs = getComputedStyle(probe);
+    const insL = parseFloat(cs.paddingLeft) || 0, insR = parseFloat(cs.paddingRight) || 0;
+    const wide = pw / ph > 1.9 ? 20 : 0, base = compact ? 10 : 14;
+    padL = Math.max(base, (Math.max(insL, wide)) / scale);
+    padR = Math.max(base, (Math.max(insR, wide)) / scale);
     const f = state.formation;
-    if (f) f.x = clamp(f.x, f.boxW / 2 + EDGE_MARGIN, W - f.boxW / 2 - EDGE_MARGIN);
+    if (f) {
+      fitFormation(f);
+      f.y = clamp(f.y, startY(), Math.max(startY(), dangerY() - ALIEN_TOTAL_H - 4));
+      f.x = clamp(f.x, f.boxW / 2 + EDGE_MARGIN, W - f.boxW / 2 - EDGE_MARGIN);
+    }
+    updateGate(pw, ph);
   }
+  /** Portrait phones get the "Snu telefonen" hint (until "Spill likevel"); otherwise the intro. */
+  function updateGate(pw, ph) {
+    if (state.gate !== 'rotate' && state.gate !== 'intro') return;
+    const cramped = ph > pw && pw < PORTRAIT_CRAMPED && !state.playAnyway;
+    state.gate = cramped ? 'rotate' : 'intro';
+  }
+  const startY = () => Math.max(HUD_H + (compact ? 12 : 34), SHELL_BTN_H / scale + 4);
   const wk = () => W / W_LANDSCAPE;   // speed factor so ship feels the same relative to width
   const playerY = () => H - PLAYER_BOTTOM - CANNON_H;
   const dangerY = () => playerY() - 14;
@@ -182,26 +223,36 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
       state.levelBanner = { text: `Nivå ${state.level}!`, t: LEVEL_BANNER };
     }
     const n = q.options.length;
-    const spacing = Math.min(MAX_SPACING, (W - 80) / n);
-    const boxW = Math.min(spacing - 10, 160);
-    const startY = HUD_H + 34;
-    state.startBottom = startY + ALIEN_TOTAL_H;
     const design = ALIEN_DESIGNS[(state.level - 1) % ALIEN_DESIGNS.length];
     const aliens = q.options.map((label, i) => ({
       i, label, alive: true, correct: label === q.a,
-      off: (i - (n - 1) / 2) * spacing,
+      off: 0,
       colour: COLORS[(i + state.level) % COLORS.length],
     }));
-    // Shrink each label font so the longest fits its box.
-    ctx.font = `bold 26px ${FONT}`;
-    let font = 32;
-    for (const a of aliens) font = Math.min(font, fitFont(ctx, a.label, 32, 20, boxW - 10));
     state.formation = {
-      x: W / 2, y: startY, dir: Math.random() < 0.5 ? -1 : 1,
-      spacing, boxW, aliens, font, design, frame: 0, frameT: 0,
+      x: W / 2, y: startY(), dir: Math.random() < 0.5 ? -1 : 1,
+      spacing: 0, boxW: 0, aliens, font: 20, k: 1, design, frame: 0, frameT: 0,
     };
+    fitFormation(state.formation);
     bullet = null;
     state.phase = 'play';
+  }
+
+  /** (Re)compute spacing, box width, label font and descent speed for the current layout. */
+  function fitFormation(f) {
+    const n = f.aliens.length;
+    f.spacing = Math.min(MAX_SPACING, (W - 80) / n);
+    f.boxW = Math.min(f.spacing - 10, 160);
+    f.aliens.forEach((a, i) => { a.off = (i - (n - 1) / 2) * f.spacing; });
+    // Shrink the font so the longest label fits its box, but never below MIN_LABEL_CSS on screen.
+    const maxFont = compact ? 28 : 32;
+    const minFont = Math.min(maxFont, Math.ceil(MIN_LABEL_CSS / scale));
+    let font = maxFont;
+    for (const a of f.aliens) font = Math.min(font, fitFont(ctx, a.label, maxFont, minFont, f.boxW - 10));
+    f.font = font;
+    state.startBottom = startY() + ALIEN_TOTAL_H;
+    // Scale step + drift by the vertical travel so a question lasts about the same on any height.
+    f.k = clamp((dangerY() - state.startBottom) / REF_TRAVEL, 0.25, 1.6);
   }
 
   function formationExtent(f) {
@@ -219,15 +270,15 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     const gentle = state.stats.questions <= GENTLE_QUESTIONS ? GENTLE_FACTOR : 1;
     const speed = (BASE_SPEED + SPEED_PER_LEVEL * (level - 1)) * gentle;
     f.x += f.dir * speed * dt;
-    f.y += DRIFT * gentle * dt;
+    f.y += DRIFT * f.k * gentle * dt;
     f.frameT += dt;
     if (f.frameT > 0.5) { f.frameT = 0; f.frame ^= 1; }
     const ext = formationExtent(f);
     if (ext) {
       if (ext.left < EDGE_MARGIN && f.dir < 0) {
-        f.x += EDGE_MARGIN - ext.left; f.dir = 1; f.y += BASE_STEP + STEP_PER_LEVEL * (level - 1);
+        f.x += EDGE_MARGIN - ext.left; f.dir = 1; f.y += (BASE_STEP + STEP_PER_LEVEL * (level - 1)) * f.k;
       } else if (ext.right > W - EDGE_MARGIN && f.dir > 0) {
-        f.x -= ext.right - (W - EDGE_MARGIN); f.dir = -1; f.y += BASE_STEP + STEP_PER_LEVEL * (level - 1);
+        f.x -= ext.right - (W - EDGE_MARGIN); f.dir = -1; f.y += (BASE_STEP + STEP_PER_LEVEL * (level - 1)) * f.k;
       }
     }
     if (f.y + ALIEN_TOTAL_H >= dangerY()) onReachedBottom();
@@ -336,16 +387,16 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   function gateInput(kind, e) {
     if (!state.gate) return false;
     if (kind === 'pointer') {
-      if (state.gate === 'small') {
+      if (state.gate === 'rotate') {
         const p = toLogical(e.clientX, e.clientY), b = smallButton;
         if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) dismissSmall();
       } else dismissIntro();
-    } else if (state.gate === 'small') {
+    } else if (state.gate === 'rotate') {
       if (e.key === 'Enter' || e.key === ' ') dismissSmall();
     } else if (!/^(Shift|Control|Alt|Meta|CapsLock|F\d+)$/.test(e.key)) dismissIntro();
     return true;
   }
-  function dismissSmall() { state.gate = 'intro'; }
+  function dismissSmall() { state.playAnyway = true; state.gate = 'intro'; }
   function dismissIntro() { state.gate = null; lastTs = 0; }
 
   function onKeyDown(e) {
@@ -492,33 +543,35 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     ctx.fillStyle = '#3b4cff';
     ctx.fillRect(0, HUD_H - 2, W, 2);
     // hearts
+    const hp = compact ? 3 : 4, hs = compact ? 28 : 36;
     for (let i = 0; i < LIVES; i++) {
       const on = i < state.lives;
-      drawBitmap(ctx, HEART, 14 + i * 36, 12, 4, () => (on ? '#ff4d6d' : '#3a3a55'));
+      drawBitmap(ctx, HEART, padL + i * hs, compact ? 7 : 12, hp, () => (on ? '#ff4d6d' : '#3a3a55'));
     }
-    // score + progress, bottom-left of the HUD (top-right is covered by the shell's buttons)
+    // score + progress under the hearts (top-right is covered by the shell's buttons)
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffe14d';
-    ctx.font = `bold 24px ${FONT}`;
-    ctx.fillText(String(state.score), 16, 92);
+    const sy = compact ? 41 : 92;
+    ctx.font = `bold ${compact ? 20 : 24}px ${FONT}`;
+    ctx.fillText(String(state.score), padL, sy);
     const sw = ctx.measureText(String(state.score)).width;
     ctx.fillStyle = '#9fb0ff';
-    ctx.font = `bold 16px ${FONT}`;
-    ctx.fillText(`${Math.min(stats.questions, roundLength)}/${roundLength}`, 16 + sw + 14, 93);
-    // prompt + question (prompt stays clear of hearts and the shell buttons)
+    ctx.font = `bold ${compact ? 15 : 16}px ${FONT}`;
+    ctx.fillText(`${Math.min(stats.questions, roundLength)}/${roundLength}`, padL + sw + 12, sy + 1);
+    // prompt + question (kept clear of hearts/score on the left and the shell buttons on the right)
     const q = state.q;
     if (!q) return;
     ctx.textAlign = 'center';
+    const side = Math.max(compact ? 120 : 130, SHELL_BTN_W / scale + 8);
     if (q.prompt) {
       ctx.fillStyle = '#b9c4ff';
-      const side = Math.max(130, SHELL_BTN_W / scale + 8);
-      fitFont(ctx, q.prompt, 18, 12, W - 2 * side);
-      ctx.fillText(q.prompt, W / 2, 24);
+      fitFont(ctx, q.prompt, compact ? 15 : 18, 12, W - 2 * side);
+      ctx.fillText(q.prompt, W / 2, compact ? 14 : 24);
     }
     ctx.fillStyle = '#ffffff';
-    fitFont(ctx, q.q, 46, 22, W - 40);
-    ctx.fillText(q.q, W / 2, 62);
+    fitFont(ctx, q.q, compact ? 34 : 46, 22, W - 2 * side);
+    ctx.fillText(q.q, W / 2, compact ? 40 : 62);
   }
 
   function drawAlien(f, a) {
@@ -611,9 +664,10 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
 
   // ---- how-to-play intro (animated, almost no words)
   /** Simple pointing hand drawn with shapes; (x, y) is the fingertip. */
-  function drawHand(x, y, press) {
+  function drawHand(x, y, press, sc = 1) {
     ctx.save();
-    ctx.translate(x, y - press * 10);
+    ctx.translate(x, y - press * 10 * sc);
+    ctx.scale(sc, sc);
     ctx.fillStyle = '#ffd9b3'; ctx.strokeStyle = '#c98a55'; ctx.lineWidth = 3;
     roundRect(ctx, -26, 36, 52, 54, 16); ctx.fill(); ctx.stroke();      // palm
     roundRect(ctx, -9, 0, 18, 56, 9); ctx.fill(); ctx.stroke();         // index finger
@@ -646,72 +700,92 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     ctx.fillStyle = 'rgba(4,5,24,0.97)';
     ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const T = t % INTRO_CYCLE, dragging = T < INTRO_CYCLE / 2;
+    const tap = dragging ? 0 : Math.max(0, Math.sin(((T - INTRO_CYCLE / 2) / 1) * Math.PI));
+
+    // Compact (short landscape phone): two columns - goal on the left, controls on the right.
+    const cL = compact ? W * 0.27 : W / 2;        // pictogram column centre
+    const cR = compact ? W * 0.73 : W / 2;        // controls column centre
+    const colW = compact ? W * 0.44 : W - 60;
 
     // pictogram: bullet flying up into an alien, with a green check
-    const ay = H * 0.07 + 14, cx = W / 2;
-    drawBitmap(ctx, ALIEN_DESIGNS[0][0], cx - ALIEN_W / 2, ay, PX, (c) => (c % 2 ? COLORS[1] : shade(COLORS[1])));
-    const by = ay + ALIEN_H + 70 - ((t % 1.2) / 1.2) * 60;
-    ctx.fillStyle = '#fff27a'; ctx.fillRect(cx - 2.5, by, 5, 16);
-    drawCheck(cx + ALIEN_W / 2 + 14, ay + 4, 20);
+    const ay = compact ? H * 0.16 : H * 0.07 + 14;
+    drawBitmap(ctx, ALIEN_DESIGNS[0][0], cL - ALIEN_W / 2, ay, PX, (c) => (c % 2 ? COLORS[1] : shade(COLORS[1])));
+    const bTravel = compact ? 46 : 60;
+    const by = ay + ALIEN_H + bTravel + 10 - ((t % 1.2) / 1.2) * bTravel;
+    ctx.fillStyle = '#fff27a'; ctx.fillRect(cL - 2.5, by, 5, 16);
+    drawCheck(cL + ALIEN_W / 2 + 14, ay + 4, compact ? 16 : 20);
     ctx.fillStyle = '#ffffff';
-    fitFont(ctx, 'Skyt riktig svar!', 38, 22, W - 60);
-    ctx.fillText('Skyt riktig svar!', cx, ay + ALIEN_H + 112);
+    fitFont(ctx, 'Skyt riktig svar!', compact ? 30 : 38, 22, colW);
+    ctx.fillText('Skyt riktig svar!', cL, ay + ALIEN_H + (compact ? bTravel + 44 : 112));
 
     // controls demo: drag (first half of the cycle) then tap/shoot
-    const T = t % INTRO_CYCLE, dragging = T < INTRO_CYCLE / 2;
-    const shipY = H * 0.68, sx = dragging ? cx + Math.sin((T / (INTRO_CYCLE / 2)) * Math.PI * 2) * W * 0.22 : cx;
-    if (touch) drawBitmap(ctx, CANNON, sx - CANNON_W / 2, shipY, PX, (c, r) => (r < 3 ? '#fff27a' : '#5ee6ff'));
-    const label = touch ? (dragging ? 'Dra for å flytte' : 'Trykk for å skyte') : null;
     if (touch) {
+      const shipY = compact ? H * 0.52 : H * 0.68;
+      const sx = dragging ? cR + Math.sin((T / (INTRO_CYCLE / 2)) * Math.PI * 2) * (compact ? W * 0.1 : W * 0.22) : cR;
+      drawBitmap(ctx, CANNON, sx - CANNON_W / 2, shipY, PX, (c, r) => (r < 3 ? '#fff27a' : '#5ee6ff'));
+      const label = dragging ? 'Dra for å flytte' : 'Trykk for å skyte';
       ctx.fillStyle = dragging ? '#5ee6ff' : '#fff27a';
-      fitFont(ctx, 'Trykk for å skyte', 46, 24, W - 40);
-      ctx.fillText(label, cx, H * 0.47);
-      const tap = dragging ? 0 : Math.max(0, Math.sin(((T - INTRO_CYCLE / 2) / 1) * Math.PI)) ;
-      const hy = shipY + CANNON_H + 12;
+      fitFont(ctx, 'Trykk for å skyte', compact ? 28 : 46, 20, compact ? colW : W - 40);
+      ctx.fillText(label, cR, compact ? H * 0.2 : H * 0.47);
+      const hs = compact ? 0.6 : 1;
+      const hy = shipY + CANNON_H + 12 * hs;
       if (dragging) {   // arrows hinting at the sliding direction
-        ctx.fillStyle = 'rgba(94,230,255,0.6)'; ctx.font = `bold 40px ${FONT}`;
-        ctx.fillText('◀', cx - W * 0.33, shipY + 16); ctx.fillText('▶', cx + W * 0.33, shipY + 16);
+        const ax = compact ? W * 0.19 : W * 0.33;
+        ctx.fillStyle = 'rgba(94,230,255,0.6)'; ctx.font = `bold ${compact ? 30 : 40}px ${FONT}`;
+        ctx.fillText('◀', cR - ax, shipY + CANNON_H / 2); ctx.fillText('▶', cR + ax, shipY + CANNON_H / 2);
       } else {
         const bt = ((T - INTRO_CYCLE / 2) % 1);
-        ctx.fillStyle = '#fff27a'; ctx.fillRect(sx - 2.5, shipY - bt * 110, 5, 16);
+        ctx.fillStyle = '#fff27a'; ctx.fillRect(sx - 2.5, shipY - bt * (compact ? 70 : 110), 5, 16);
         if (tap > 0.05) {
           ctx.strokeStyle = `rgba(255,255,255,${0.7 * tap})`; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(sx, hy, 14 + 22 * (1 - tap), 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(sx, hy, (14 + 22 * (1 - tap)) * hs, 0, Math.PI * 2); ctx.stroke();
         }
       }
-      drawHand(sx, hy, tap);
+      drawHand(sx, hy, tap, hs);
     } else {
       // keyboard variant: key caps instead of a hand
-      const size = Math.min(40, W / 14);
+      const size = compact ? Math.min(24, W / 28) : Math.min(40, W / 14);
+      let y = compact ? H * 0.34 : H * 0.5;
+      const x0 = compact ? cR - colW * 0.42 : cR - size * 2.1;
       ctx.fillStyle = '#ffffff';
-      let y = H * 0.5;
-      drawKey('←', cx - size * 2.1, y, size); drawKey('→', cx - size * 0.5, y, size);
+      const w1 = drawKey('←', x0, y, size);
+      const w2 = drawKey('→', x0 + w1 + 6, y, size);
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = `bold ${size}px ${FONT}`;
-      ctx.fillText('for å flytte', cx + size * 0.5, y + 2);
+      ctx.fillText('for å flytte', x0 + w1 + w2 / 2 + 6 + size * 0.9, y + 2);
       y += size * 2.4;
-      const kw = drawKey('Mellomrom', cx - W * 0.12, y, size);
+      ctx.font = `bold ${size}px ${FONT}`;
+      const kw = Math.max(size * 1.3, ctx.measureText('Mellomrom').width + size * 0.7);
+      const kx = compact ? cR - colW * 0.42 + kw / 2 - w1 / 2 : cR - W * 0.12;
+      drawKey('Mellomrom', kx, y, size);
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = `bold ${size}px ${FONT}`;
-      ctx.fillText('for å skyte', cx - W * 0.12 + kw / 2 + 14, y + 2);
+      ctx.fillText('for å skyte', kx + kw / 2 + 12, y + 2);
     }
 
     // pulsing start hint
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5);
     ctx.fillStyle = GREEN; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    fitFont(ctx, '▶ Trykk for å starte', 30, 18, W - 40);
-    ctx.fillText('▶ Trykk for å starte', cx, H - 22);
+    fitFont(ctx, '▶ Trykk for å starte', compact ? 26 : 30, 18, W - 40);
+    ctx.fillText('▶ Trykk for å starte', W / 2, H - (compact ? 20 : 22));
     ctx.globalAlpha = 1;
   }
 
-  // ---- "best on tablet or PC" message with a "Spill likevel" button
-  function drawSmallScreen() {
+  // ---- "Snu telefonen" hint (cramped portrait phones) with a "Spill likevel" button
+  function drawRotate() {
     ctx.fillStyle = '#05061a'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save();
+    ctx.translate(W / 2, H * 0.24);
+    ctx.rotate(Math.sin(state.t * 2.5) * 0.35);
+    ctx.font = `90px ${FONT}`; ctx.fillStyle = '#ffffff';
+    ctx.fillText('🔄', 0, 0);
+    ctx.restore();
     ctx.fillStyle = '#ffffff';
-    const lines = ['Dette spillet passer', 'best på nettbrett', 'eller PC 🙂'];
-    lines.forEach((l, i) => {
-      fitFont(ctx, l, 44, 22, W - 60);
-      ctx.fillText(l, W / 2, H * 0.34 + i * 56);
-    });
+    fitFont(ctx, 'Snu telefonen', 48, 22, W - 60);
+    ctx.fillText('Snu telefonen', W / 2, H * 0.4);
+    ctx.fillStyle = '#b9c4ff';
+    fitFont(ctx, 'Spillet passer best liggende', 26, 16, W - 40, 'normal');
+    ctx.fillText('Spillet passer best liggende', W / 2, H * 0.4 + 52);
     const bw = Math.min(300, W - 60), bh = 84, bx = W / 2 - bw / 2, by = H * 0.68 - bh / 2;
     smallButton = { x: bx, y: by, w: bw, h: bh };
     roundRect(ctx, bx, by, bw, bh, 22);
@@ -724,7 +798,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
 
   function drawOverlays() {
     if (state.gate === 'intro') { drawIntro(); return; }
-    if (state.gate === 'small') { drawSmallScreen(); return; }
+    if (state.gate === 'rotate') { drawRotate(); return; }
     const mid = H / 2 + 20;
     if (state.phase === 'reveal') {
       const r = state.reveal;
@@ -804,6 +878,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     canvas.removeEventListener('pointercancel', onPointerUp);
     canvas.removeEventListener('contextmenu', onContextMenu);
     if (ro) ro.disconnect();
+    probe.remove();
     canvas.style.touchAction = prevTouchAction;
   }
 
@@ -828,7 +903,8 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   }
   resize();
   presentQuestion();
-  state.gate = Math.min(cssW, cssH) < SMALL_SCREEN ? 'small' : 'intro';
+  state.gate = 'intro';
+  updateGate(cssW, cssH);
   raf = requestAnimationFrame(frame);
 
   return { stop, pause, resume };

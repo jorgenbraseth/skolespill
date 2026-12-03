@@ -334,3 +334,125 @@ body { font-size: 20px; }
   .btn-xl { font-size: 1.7rem; min-height: 88px; }
   .set-main { min-height: 130px; }
 }
+
+/* ===== Phone landscape / short screens (height-based; tablets & desktop unaffected) ===== */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --tap: 48px; }
+  body { font-size: 16px; }
+  .topbar { padding: calc(4px + env(safe-area-inset-top)) 10px 4px; gap: 8px; border-bottom-width: 2px; }
+  .brand { font-size: 1.25rem; }
+  .icon-btn, .player-btn { min-width: 44px; min-height: 44px; font-size: 1.4rem; border-radius: 14px; box-shadow: 0 3px 0 #0d1140; }
+  .player-btn { padding: 0 12px; font-size: 0.95rem; }
+  .player-btn #player-avatar { font-size: 1.5rem; }
+  .banner { padding: 4px 12px; font-size: 0.9rem; }
+  #main { padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .screen-title { margin: 2px 0 4px; font-size: 1.5rem; }
+  .screen-sub { margin: 0 0 8px; font-size: 0.9rem; }
+  .btn { min-height: 48px; padding: 6px 18px; font-size: 1rem; border-radius: 16px; box-shadow: 0 4px 0 #0d1140, inset 0 0 0 2px #ffffff22; }
+  .btn-big { min-height: 48px; font-size: 1.05rem; padding: 6px 20px; }
+  .btn-small { min-height: 48px; }
+
+  /* profiles */
+  .profile-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 8px; }
+  .profile-main { min-height: 104px; padding: 8px 6px; }
+  .profile-avatar { font-size: 2.6rem; }
+  .profile-name { font-size: 1.1rem; }
+  .profile-edit { width: 44px; height: 44px; font-size: 1.1rem; top: 4px; right: 4px; }
+  .profile-add .profile-avatar { font-size: 2.2rem; }
+
+  /* arcade */
+  .game-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .game-card { min-height: 160px; padding: 10px; gap: 2px; border-radius: 20px; }
+  .game-card .g-emoji { font-size: 3rem; }
+  .game-card .g-name { font-size: 1.3rem; }
+  .game-card .g-desc { font-size: 0.85rem; }
+  .game-card .g-play { font-size: 1.1rem; padding: 6px 22px; margin-top: 2px; }
+
+  /* sets */
+  .sets-head { gap: 8px; flex-wrap: nowrap; }
+  .sets-head .screen-title { white-space: nowrap; }
+  .tabs { padding: 4px 2px 6px; gap: 6px; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+  .tab { min-height: 44px; padding: 4px 16px; font-size: 1rem; }
+  .sets-tools { flex-wrap: nowrap; margin: 0 0 8px; gap: 8px; }
+  .check { min-height: 44px; font-size: 1rem; }
+  .check input { width: 28px; height: 28px; }
+  .sets-tools .btn-small { min-height: 44px; white-space: nowrap; font-size: 0.95rem; padding: 4px 14px; }
+  .set-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .set-main { min-height: 92px; padding: 10px 62px 10px 12px; gap: 10px; }
+  .set-emoji { font-size: 2.4rem; }
+  .set-title { font-size: 1.05rem; }
+  .set-meta, .set-best { font-size: 0.8rem; }
+  .set-stars { font-size: 1.3rem; }
+  .set-go { width: 44px; height: 44px; right: 10px; bottom: 8px; font-size: 1.2rem; }
+  .set-dl { width: 44px; height: 44px; top: 6px; right: 8px; font-size: 1.2rem; }
+  .set-main .set-info { padding-right: 30px; }
+
+  /* result: everything visible without scrolling; stars + stats left, actions right */
+  .result { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title title" "set set" "stars actions" "record actions" "stats actions"; align-items: center; column-gap: 20px; }
+  .result > .screen-title { grid-area: title; }
+  .result > #result-set { grid-area: set; margin-bottom: 0; }
+  .result > .stars { grid-area: stars; margin: 4px 0; gap: 6px; }
+  .result > .record { grid-area: record; justify-self: center; margin: 2px 0; padding: 2px 16px; font-size: 1.1rem; }
+  .result > .result-stats { grid-area: stats; margin: 6px 0 0; gap: 8px; }
+  .result > .result-actions { grid-area: actions; margin: 0; gap: 10px; }
+  .star { font-size: clamp(2.6rem, 14vh, 4.5rem); }
+  .result-stats div { min-width: 90px; padding: 4px 10px; border-radius: 14px; }
+  .result-stats dt { font-size: 0.8rem; }
+  .result-stats dd { font-size: 1.5rem; }
+  .btn-xl { min-height: 64px; font-size: 1.5rem; padding: 8px 28px; border-radius: 22px; width: auto; }
+  .result-secondary { gap: 8px; }
+  .result-secondary .btn-big { padding: 6px 12px; font-size: 0.95rem; }
+
+  /* play overlay */
+  .play-btns { top: calc(4px + env(safe-area-inset-top)); right: calc(6px + env(safe-area-inset-right)); gap: 4px; }
+  .play-btn { width: 48px; height: 48px; border-radius: 14px; }
+  .play-btn svg { width: 22px; height: 22px; }
+
+  /* dialogs: fit 320px height, scroll inside */
+  .dlg { width: min(94vw, 720px); max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); padding: 10px 14px; border-radius: 22px; box-shadow: 0 0 0 3px var(--pink), 0 10px 30px #000a; }
+  .dlg h2 { font-size: 1.3rem; margin: 0; }
+  .dlg-small { width: min(92vw, 460px); padding: 10px 14px; }
+  .dlg-small h2 { margin: 0 0 4px; }
+  .dlg-emoji { font-size: 2.4rem; }
+  .dlg-small p { margin: 4px 0; font-size: 0.95rem; }
+  .dlg-actions { margin-top: 8px; gap: 8px; }
+  .dlg-small .btn { min-width: 120px; min-height: 48px; font-size: 1.05rem; }
+  .field { margin: 0 0 6px; }
+  .field > span, .field > legend { margin-bottom: 3px; font-size: 0.9rem; }
+  #in-name { min-height: 48px; font-size: 1.2rem; padding: 4px 12px; }
+  .pick { min-height: 44px; font-size: 1.6rem; border-radius: 12px; }
+  .grade-grid .pick { font-size: 1.2rem; }
+  .form-error { margin: 0; font-size: 0.9rem; }
+
+  /* profile form: buttons live in the header row so they stay above the on-screen keyboard */
+  #form-profile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "title actions" "name avatar" "grade avatar" "err err"; column-gap: 14px; align-items: start; }
+  #form-profile > h2 { grid-area: title; align-self: center; }
+  #form-profile > .dlg-actions { grid-area: actions; margin: 0 0 6px; flex-wrap: nowrap; justify-content: flex-end; align-self: center; }
+  #form-profile > .dlg-actions .btn { min-height: 48px; padding: 4px 14px; white-space: nowrap; }
+  #form-profile > label.field { grid-area: name; }
+  #form-profile > fieldset.field:nth-of-type(1) { grid-area: avatar; }
+  #form-profile > fieldset.field:nth-of-type(2) { grid-area: grade; }
+  #form-profile > .form-error { grid-area: err; }
+  .avatar-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .grade-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+}
+
+/* very short (e.g. 568x320): squeeze a little more */
+@media (max-height: 340px) and (orientation: landscape) {
+  .topbar { padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: 2px; }
+  .brand { font-size: 1.1rem; }
+  .screen-title { font-size: 1.3rem; }
+  .profile-main { min-height: 90px; }
+  .game-card { min-height: 140px; }
+  .set-main { min-height: 84px; }
+  .star { font-size: clamp(2.2rem, 13vh, 3.6rem); }
+  .btn-xl { min-height: 56px; font-size: 1.35rem; }
+  .pick { min-height: 44px; font-size: 1.4rem; }
+}
+
+/* portrait phones: keep dialog usable */
+@media (max-width: 480px) and (orientation: portrait) {
+  .dlg { max-height: calc(100dvh - 16px); }
+  .avatar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grade-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}

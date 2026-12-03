@@ -30,10 +30,13 @@ relative** so the same files work at a root and a sub-path (no `/foo` URLs; JS u
 
 ## UI principles (from Jørgen)
 
-- **Tablet is the main surface** (iPad portrait + landscape, touch). Desktop
-  (mouse/keyboard) should also work well. Phones are nice-to-have: if a game doesn't
-  work on small screens, it's OK to say so (show a friendly "Dette spillet passer
-  best på nettbrett eller PC" message) rather than ship a cramped version.
+- **Tablet is the main surface** (iPad portrait + landscape, touch), and desktop
+  (mouse/keyboard) should also work well.
+- **All games and all UI must work on a phone in landscape** (down to ~568×320 css px,
+  e.g. iPhone SE). Design every game and screen for that short viewport: compact top
+  bar, no essential content below the fold, readable labels, thumb-reachable controls,
+  safe-area insets respected. Phone portrait is nice-to-have; where a game is cramped in
+  portrait, show a friendly "Snu telefonen 🔄" hint rather than a broken layout.
 - **Simple enough for 6–7-year-olds**: few choices per screen, big tap targets,
   icons/emoji alongside short words (assume weak reading skills), one obvious next
   action, no hidden gestures, no text-heavy instructions. Show controls visually
