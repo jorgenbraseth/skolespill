@@ -1,5 +1,5 @@
 // Skolespill service worker. Bump CACHE_VERSION whenever shell files change.
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v7';
 const SHELL_CACHE = 'skolespill-shell-' + CACHE_VERSION;
 const SETS_CACHE = 'skolespill-sets'; // not versioned: holds user-downloaded problem sets
 
@@ -19,6 +19,9 @@ const SHELL_FILES = [
   'js/questions.js',
   'js/games/index.js',
   'js/games/invaders.js',
+  'js/games/kit.js',
+  'js/games/whack.js',
+  'js/games/balloons.js',
   'icons/icon.svg',
   'icons/icon-maskable.svg',
   'icons/icon-180.png',

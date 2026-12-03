@@ -14,7 +14,6 @@ const GAME_GRADIENTS = [['#7b3cff', '#ff4fb8'], ['#00b3ff', '#7cff6b'], ['#ff8a3
 const COMING_SOON = [
   { emoji: '🐍', name: 'Ord-slangen' },
   { emoji: '🟡', name: 'Svar-Mann' },
-  { emoji: '🔨', name: 'Slå-en-fakta' },
 ];
 const SCREENS = ['profiles', 'arcade', 'sets', 'result'];
 const RELOADABLE = ['profiles', 'arcade', 'sets'];

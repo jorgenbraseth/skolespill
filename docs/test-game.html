@@ -16,7 +16,11 @@
 <pre id="result"></pre>
 <script type="module">
 import { createQuestionSource } from '../js/questions.js';
-import * as invaders from '../js/games/invaders.js';
+const params = new URLSearchParams(location.search);
+// ?game=whack|balloons|invaders (default invaders); ?setfile=matte/gange-6-9.json (relative to ../sets/)
+const gameName = (params.get('game') || 'invaders').replace(/[^a-z]/g, '');
+const game = await import(`../js/games/${gameName}.js`);
+document.title = 'Test: ' + game.meta.name;
 
 // Pick a set via ?set=items for the item-deck sample; default is a multiply generator.
 const sets = {
@@ -29,12 +33,14 @@ const sets = {
              { q: 'buy', a: 'bought', wrong: ['buyed', 'boughten'] },
              { q: 'eat', a: 'ate' }, { q: 'run', a: 'ran' }, { q: 'take', a: 'took' } ] },
 };
-const params = new URLSearchParams(location.search);
-const set = sets[params.get('set')] || sets.multiply;
+const setFile = params.get('setfile');
+const set = setFile
+  ? await (await fetch(new URL('../sets/' + setFile, import.meta.url))).json()
+  : (sets[params.get('set')] || sets.multiply);
 
 const sound = { play: (n) => console.log('sound:', n) };
 const out = document.getElementById('result');
-window.__game = invaders.start(document.getElementById('c'), {
+window.__game = game.start(document.getElementById('c'), {
   source: createQuestionSource(set, { options: 4 }),
   sound,
   roundLength: Number(params.get('len')) || 20,
