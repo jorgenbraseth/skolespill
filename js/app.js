@@ -1,12 +1,13 @@
 // Skolespill – app shell: screens, routing and wiring.
 import { games } from './games/index.js';
-import { createQuestionSource } from './questions.js';
+import { createQuestionSource, createTargetSource } from './questions.js';
 import * as storage from './storage.js';
 import * as offline from './offline.js';
 import { createSound } from './sound.js';
 
 const MAX_PROFILES = 8;
 const ROUND_LENGTH = 20;
+const TARGET_ROUND = 10; // correct hits per round in target mode ("Finn tallet")
 const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐙', '🦄', '🐲', '🤖', '🐧', '🦖', '🐱', '🐵'];
 const SUBJECT_COLORS = { matte: '#35e0ff', norsk: '#ff4fb8', engelsk: '#ffd23f', samfunnsfag: '#7cff6b' };
 const CARD_COLORS = ['#35e0ff', '#ff4fb8', '#ffd23f', '#7cff6b', '#a77bff', '#ff8a3d'];
@@ -472,9 +473,10 @@ async function startGame(game, entry) {
     return;
   }
 
-  let source;
+  let source, targetSource;
   try {
     source = createQuestionSource(set, { options: 4 });
+    targetSource = createTargetSource(set); // null for item sets
   } catch (err) {
     console.error(err);
     await ask({ emoji: '😕', title: 'Noe gikk galt', text: 'Disse oppgavene kunne ikke åpnes.', actions: [{ label: 'OK', value: true, kind: 'primary' }] });
@@ -492,7 +494,7 @@ async function startGame(game, entry) {
     // Wait a frame so the stage has its real size before the game measures it.
     await new Promise((r) => requestAnimationFrame(r));
     run.handle = game.start(canvas, {
-      source, sound, roundLength: ROUND_LENGTH,
+      source, targetSource, targetRound: TARGET_ROUND, sound, roundLength: ROUND_LENGTH,
       onEnd: (result) => onGameEnd(run, result),
     });
   } catch (err) {

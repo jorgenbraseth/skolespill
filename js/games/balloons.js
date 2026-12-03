@@ -5,7 +5,7 @@
 import {
   FONT, GREEN, RED, GOLD, clamp, rand, randInt, pick, shuffle,
   createStage, createLoop, createGate, createParticles, createPopups, createCombo, scoreFor,
-  roundRect, fitLabelFont, drawHud, drawBanner, drawPanel, drawPauseOverlay,
+  roundRect, fitLabelFont, drawHud, drawTargetHud, drawBanner, drawTargetBanner, drawPanel, drawPauseOverlay,
 } from './kit.js';
 
 export const meta = {
@@ -22,6 +22,10 @@ const SPEED_MIN = 40, SPEED_MAX = 70, SPEED_PER_LEVEL = 7;   // logical px/s
 const GENTLE_QUESTIONS = 3, GENTLE_FACTOR = 0.78;            // first questions: slower balloons
 const REVEAL_OK = 1.2, REVEAL_FAIL = 2.2, END_BANNER = 1.5, LEVEL_BANNER = 1.4;
 const SPEED_BONUS_WINDOW = 7;                   // s after question start over which the speed bonus decays
+const TARGET_LABELS = ['45 + 38', '72 : 8', '00 · 00'];   // longest plausible puzzle labels: size the uniform balloon
+const TARGET_HITS_PER = 5;                      // correct hits before the target number changes
+const TARGET_LEVEL_EVERY = 3;                   // correct hits per speed/wind level in target mode
+const TARGET_BANNER = 1.5;
 const LANE_PAD = 6;                             // min logical px between neighbouring balloons' lanes
 
 /** Balloon colours: highlight, base, shade. */
@@ -140,7 +144,8 @@ function drawCloud(ctx, x, y, s, alpha) {
 }
 
 // -------------------------------------------------------------------- start
-export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
+export function start(canvas, { source, targetSource = null, targetRound = 10, sound, roundLength = 20, onEnd } = {}) {
+  const tmode = !!targetSource;
   const play = (name) => { try { sound && sound.play(name); } catch (e) { /* ignore */ } };
   const particles = createParticles(), popups = createPopups(), combo = createCombo();
   let stopped = false, ended = false;
@@ -154,7 +159,9 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     replaceTimer: 0,
     reveal: null, levelBanner: null, endBanner: null, completed: false,
     keyUsed: false,
+    hits: 0, targetHits: 0, target: '', targetBanner: null, spawnTimer: 0.2, spawnPause: 0, nextGap: 0.5,
   };
+  let tips = [];            // target mode: { text, x, y, color, t, life, size } short feedback texts
   let balloons = [];        // live balloons (see spawnBalloon)
   let pending = [];         // { label, correct, delay } waiting to enter from below
   let puffs = [];           // sad grey "pfff" clouds
@@ -177,9 +184,9 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   function layout() {
     const { W, H, compact, portrait, hudH, safe } = stage, ctx = stage.ctx;
     const left = safe.l, right = W - safe.r, playW = right - left;
-    const wanted = compact ? 3 : portrait ? 4 : (state.level >= 3 ? 5 : 4);
+    const wanted = tmode ? (compact ? 4 : portrait ? 4 : 6) : compact ? 3 : portrait ? 4 : (state.level >= 3 ? 5 : 4);
     const maxFont = compact ? 26 : 34;
-    const labels = state.q ? state.q.options.map(String) : ['00'];
+    const labels = tmode ? TARGET_LABELS : state.q ? state.q.options.map(String) : ['00'];
     // Balloons must stay small enough (<= ~45 % of the play height) for kids to watch them travel:
     // go wider/oval first (aspect down to 0.9), then lower the font toward the minimum.
     const maxBh = (H - hudH) * (compact ? 0.45 : 0.42);
@@ -195,7 +202,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
       bh = clamp(maxBh, bw * 0.9, bw * 1.18);
       if (w <= laneW - LANE_PAD) break;
     }
-    field = { left, right, top: hudH, bottom: H, lanes, laneW: playW / lanes, target: Math.min(wanted, Math.max(2, lanes)), font, bw, bh };  // one size per question
+    field = { left, right, top: hudH, bottom: H, lanes, laneW: playW / lanes, target: tmode ? (compact ? 4 : portrait ? 5 : 6) : Math.min(wanted, Math.max(2, lanes)), font, bw, bh };  // one size per question
     for (const b of balloons) fitBalloon(b);
   }
 
@@ -217,11 +224,12 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   // ---------------------------------------------------------------- questions
   function baseSpeed() {
     const hScale = clamp((stage.H - stage.hudH) / 380, 0.75, 1.4);
-    const gentle = state.stats.questions <= GENTLE_QUESTIONS ? GENTLE_FACTOR : 1;
+    const gentle = (tmode ? state.hits < 2 : state.stats.questions <= GENTLE_QUESTIONS) ? GENTLE_FACTOR : 1;
     return (hScale * gentle) * (1 + (SPEED_PER_LEVEL * (state.level - 1)) / SPEED_MAX);
   }
 
   function presentQuestion() {
+    if (tmode) { state.target = String(targetSource.newTarget().target); state.phase = 'play'; layout(); return; }
     const q = source.next();
     state.q = q;
     state.qWrong = false; state.qTime = 0; state.replaceTimer = rand(0.8, 1.4);
@@ -246,7 +254,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
 
   // ----------------------------------------------------------------- balloons
   /** Try to start a balloon below the bottom edge in a free lane. Returns true if it entered. */
-  function spawnBalloon(label, correct, peek = false) {
+  function spawnBalloon(label, correct, peek = false, extra = null) {
     const font = field.font;
     const { bw, bh } = field;
     const y = field.bottom + bh * (peek ? 0.12 : 0.62);
@@ -267,7 +275,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
       label, correct, lane, y, speed, color: pick(colors.length ? colors : PALETTE.map((_, i) => i)),
       t: rand(0, 6), phase: rand(0, 6), freq: rand(0.7, 1.2) * (1 + 0.12 * (state.level - 1)),
       offUnit: rand(-1, 1), away: false, awayT: 0, seed: rand(0, 6), x: 0, tilt: 0,
-      bw, bh, font, A: 0, off: 0,
+      bw, bh, font, A: 0, off: 0, age: 0, ...(extra || {}),
     };
     fitBalloon(b);
     b.x = laneCx(lane) + b.off;
@@ -275,7 +283,30 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     return true;
   }
 
+  /** Target mode: keep the sky busy with puzzles; a correct balloon is always on screen or entering. */
+  function nextPuzzle(needCorrect) {
+    targetSource.setActive(balloons.filter(showing).map((b) => b.label));
+    let p = targetSource.next();
+    for (let i = 0; needCorrect && !p.correct && i < 40; i++) p = targetSource.next();
+    return p;
+  }
+
+  function updateTargetSpawning(dt) {
+    if (state.spawnPause > 0) { state.spawnPause -= dt; return; }
+    state.spawnTimer -= dt;
+    if (state.spawnTimer > 0) return;
+    const live = balloons.filter(showing);
+    if (live.length >= field.target) { state.spawnTimer = 0.15; return; }
+    const span = stage.H - field.top;
+    const healthy = live.some((b) => b.correct && b.y > field.top + span * 0.3);
+    const p = nextPuzzle(!healthy);
+    if (spawnBalloon(p.label, p.correct, false, { value: p.value, explain: p.explain })) {
+      state.spawnTimer = state.nextGap = rand(0.45, 1.0) / Math.max(0.8, baseSpeed());
+    } else state.spawnTimer = 0.15;
+  }
+
   function updateSpawning(dt) {
+    if (tmode) return updateTargetSpawning(dt);
     const q = state.q;
     for (const p of pending) p.delay -= dt;
     pending = pending.filter((p) => !(p.delay <= 0 && spawnBalloon(p.label, p.correct, p.peek)));
@@ -300,7 +331,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   function updateBalloons(dt) {
     const wind = Math.min(state.level - 1, 6);
     for (const b of balloons) {
-      b.t += dt;
+      b.t += dt; b.age += dt;
       if (b.away) {
         b.awayT += dt;
         b.y -= b.speed * (1 + Math.min(b.awayT * 9, 7)) * dt;
@@ -316,10 +347,16 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     const escaped = balloons.filter((b) => b.y + b.bh / 2 + b.bh * 0.1 < field.top);
     if (escaped.length) {
       balloons = balloons.filter((b) => !escaped.includes(b));
-      if (state.phase === 'play' && escaped.some((b) => b.correct && !b.away)) onCorrectEscaped();
+      if (state.phase === 'play') {
+        const esc = escaped.filter((b) => b.correct && !b.away);
+        if (tmode) esc.forEach(onTargetEscaped);
+        else if (esc.length) onCorrectEscaped();
+      }
     }
     for (const r of rags) { r.t += dt; r.vy += 520 * dt; r.y += r.vy * dt; r.x += r.vx * dt; r.rot += r.vr * dt; }
     rags = rags.filter((r) => r.t < 1.1 && r.y < stage.H + 80);
+    for (const tp of tips) tp.t -= dt;
+    tips = tips.filter((tp) => tp.t > 0);
     for (const p of puffs) p.t += dt;
     puffs = puffs.filter((p) => p.t < p.life);
     for (const r of rings) r.t += dt;
@@ -340,6 +377,61 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     floatAwayAll();
   }
 
+  function addTip(text, x, y, color, size, life = 1.6) {
+    tips.push({ text, x, y, color, size, t: life, life });
+  }
+
+  function onTargetEscaped(b) {
+    combo.miss();
+    state.stats.missed++;
+    addTip(`Den var riktig: ${b.explain}`, stage.W / 2, field.top + (stage.compact ? 22 : 30), '#ffffff', stage.compact ? 20 : 26, 2.4);
+  }
+
+  function changeTarget() {
+    floatAwayAll();
+    state.targetHits = 0;
+    state.target = String(targetSource.newTarget().target);
+    state.targetBanner = { text: `Nytt tall: ${state.target}!`, t: TARGET_BANNER };
+    state.spawnPause = 1.0; state.spawnTimer = 0;
+    play('levelup');
+  }
+
+  function popTarget(b) {
+    balloons = balloons.filter((x) => x !== b);
+    const pal = PALETTE[b.color];
+    if (b.correct) {
+      const mult = combo.hit();
+      const pts = scoreFor({ base: 100, speedBonus: 1 - b.age / SPEED_BONUS_WINDOW, multiplier: mult });
+      state.score += pts;
+      state.stats.correct++; state.hits++; state.targetHits++;
+      play('good');
+      particles.burst(b.x, b.y, [pal.base, pal.hi, ...CONFETTI], 46, { speed: 380, size: 8, gravity: 300, life: 1.3, shape: 'square' });
+      particles.burst(b.x, b.y, [GOLD, '#ffffff', pal.hi], 14, { speed: 300, size: 9, life: 1, shape: 'star' });
+      rings.push({ x: b.x, y: b.y, r: b.bw * 0.5, c: pal.hi, t: 0 });
+      popups.add(b.x, b.y - b.bh * 0.45, `+${pts}`, GREEN, { size: 34 });
+      if (mult > 1 && (combo.streak === 3 || combo.streak === 6 || combo.streak === 10)) {
+        popups.add(b.x, b.y - b.bh * 0.45 - 40, `Kombo ×${mult}!`, '#ffb347', { size: 28, life: 1.4 });
+      }
+      const lvl = 1 + Math.floor(state.hits / TARGET_LEVEL_EVERY);
+      if (lvl > state.level) { state.level = lvl; for (const x of balloons) fitBalloon(x); }
+      if (state.hits >= targetRound) finishRound(true);
+      else if (state.targetHits >= TARGET_HITS_PER) changeTarget();
+    } else {
+      play('bad');
+      loseHeart();
+      combo.miss();
+      state.stats.wrong++;
+      puffs.push({ x: b.x, y: b.y, t: 0, life: 0.95, r: b.bw * 0.5, seed: rand(0, 6) });
+      rags.push({ x: b.x, y: b.y, vx: rand(-30, 30), vy: -40, rot: 0, vr: rand(-3, 3), t: 0, bw: b.bw * 0.5, bh: b.bh * 0.5 });
+      particles.burst(b.x, b.y, ['#c5cad1', '#e8ebef', '#9aa1ab'], 14, { speed: 160, size: 7, gravity: 40, life: 0.8, shape: 'circle' });
+      const fs = stage.compact ? 24 : 32;
+      stage.ctx.font = `bold ${fs}px ${FONT}`;
+      const hw = stage.ctx.measureText(b.explain).width / 2 + 8;
+      addTip(b.explain, clamp(b.x, field.left + hw, field.right - hw), Math.max(field.top + fs, b.y - b.bh * 0.5), '#ff5a5a', fs, 1.8);
+      if (state.lives <= 0) finishRound(false);
+    }
+  }
+
   function onCorrectEscaped() {
     play('bad');
     loseHeart();
@@ -349,6 +441,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   }
 
   function popBalloon(b) {
+    if (tmode) return popTarget(b);
     balloons = balloons.filter((x) => x !== b);
     const pal = PALETTE[b.color];
     if (b.correct) {
@@ -400,6 +493,13 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     if (ended || stopped) return;
     ended = true;
     const s = state.stats;
+    if (tmode) {
+      onEnd && onEnd({
+        score: state.score, questions: targetRound, correct: s.correct, firstTry: Math.max(0, s.correct - s.wrong),
+        wrong: s.wrong, missed: s.missed, completed: state.completed, bestCombo: combo.best,
+      });
+      return;
+    }
     onEnd && onEnd({
       score: state.score, questions: s.questions, correct: s.correct, firstTry: s.firstTry,
       wrong: s.wrong, missed: s.missed, completed: state.completed, bestCombo: combo.best,
@@ -469,6 +569,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     const windV = 1 + Math.min(state.level - 1, 6) * 0.25;
     for (const c of clouds) { c.x += c.v * windV * dt; if (c.x > stage.W + 120) c.x = -120; }
     if (state.levelBanner && (state.levelBanner.t -= dt) <= 0) state.levelBanner = null;
+    if (state.targetBanner && !gate.mode && (state.targetBanner.t -= dt) <= 0) state.targetBanner = null;
     if (gate.mode) return;            // frozen behind the rotate hint / intro
     if (state.phase === 'play') {
       state.qTime += dt;
@@ -556,6 +657,15 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     }
     particles.draw(ctx);
     popups.draw(ctx);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const tp of tips) {
+      ctx.globalAlpha = clamp(tp.t * 2.5, 0, 1);
+      ctx.font = `bold ${tp.size}px ${FONT}`;
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(10,20,60,0.75)';
+      ctx.strokeText(tp.text, tp.x, tp.y);
+      ctx.fillStyle = tp.color; ctx.fillText(tp.text, tp.x, tp.y);
+      ctx.globalAlpha = 1;
+    }
   }
 
   function drawOverlays() {
@@ -572,6 +682,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
         ], mid);
       }
     }
+    if (state.targetBanner && state.phase === 'play') drawTargetBanner(ctx, stage, state.targetBanner.text, state.targetBanner.t / TARGET_BANNER);
     if (state.levelBanner) drawBanner(ctx, stage, state.levelBanner.text, GOLD, state.levelBanner.t / LEVEL_BANNER);
     if (state.phase === 'end') {
       const b = state.endBanner;
@@ -584,10 +695,11 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
   }
 
   function introDemo(ctx, cx, cy, size, t, popped) {
+    const demoLabel = tmode ? '6 + 6' : '42';
     const bw = size * 0.92, bh = bw * 1.18;
     if (popped <= 0) {
       drawBalloon(ctx, cx, cy - bh * 0.04 + Math.sin(t * 2) * 4, {
-        bw, bh, pal: PALETTE[0], t, seed: 1, tilt: Math.sin(t * 1.4) * 0.05, label: '42', font: size * 0.38,
+        bw, bh, pal: PALETTE[0], t, seed: 1, tilt: Math.sin(t * 1.4) * 0.05, label: demoLabel, font: size * (tmode ? 0.3 : 0.38),
       });
     } else {
       for (let i = 0; i < 14; i++) {
@@ -605,7 +717,14 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     stage.begin('#62b8f5');
     drawBackground();
     const q = state.q;
-    if (q) {
+    if (tmode) {
+      drawField();
+      drawTargetHud(ctx, stage, {
+        prompt: targetSource.prompt, target: state.target, hits: state.hits, goal: targetRound,
+        lives: state.lives, maxLives: LIVES, score: state.score, combo,
+      });
+      drawOverlays();
+    } else if (q) {
       drawField();
       drawHud(ctx, stage, {
         prompt: q.prompt, question: q.q, lives: state.lives, maxLives: LIVES, score: state.score,
@@ -617,7 +736,7 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     const intro = ctx.createLinearGradient(0, 0, 0, stage.H);
     intro.addColorStop(0, 'rgba(46,120,200,0.97)'); intro.addColorStop(1, 'rgba(120,190,240,0.97)');
     gate.draw(ctx, state.t || performance.now() / 1000, {
-      goal: 'Stikk hull på ballongen med riktig svar!', demo: introDemo,
+      goal: tmode ? 'Stikk alle som blir tallet!' : 'Stikk hull på ballongen med riktig svar!', demo: introDemo,
       keyHint: 'Klikk – eller trykk tallet', bg: intro,
     });
     stage.end();
@@ -642,11 +761,13 @@ export function start(canvas, { source, sound, roundLength = 20, onEnd } = {}) {
     const order = ordered();
     return {
       phase: state.phase, gate: gate.mode, paused: loop.paused, score: state.score, lives: state.lives,
-      level: state.level, stats: { ...state.stats }, q: state.q, lanes: field.lanes, target: field.target,
+      level: state.level, mode: tmode ? 'target' : 'classic', targetValue: state.target, hits: state.hits,
+      targetHits: state.targetHits, banner: state.targetBanner && state.targetBanner.text, tips: tips.map((x) => x.text),
+      stats: { ...state.stats }, q: state.q, lanes: field.lanes, target: field.target,
       font: field.font, hudH: stage.hudH,
       combo: { streak: combo.streak, multiplier: combo.multiplier, best: combo.best },
       balloons: balloons.map((b) => ({
-        label: b.label, correct: b.correct, away: b.away, lane: b.lane, key: order.indexOf(b) + 1 || null,
+        label: b.label, correct: b.correct, explain: b.explain, away: b.away, lane: b.lane, key: order.indexOf(b) + 1 || null,
         ...toClient(b.x, b.y), w: b.bw * stage.scale, h: b.bh * stage.scale,
         onScreen: b.y - b.bh / 2 < stage.H && b.y + b.bh / 2 > field.top,
       })),

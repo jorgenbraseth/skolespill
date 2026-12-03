@@ -60,6 +60,15 @@
 //           top-left hearts + score + progress, centred prompt + question; the top-right is left free
 //           for the shell buttons. Also draws the combo badge (below the HUD, top-left) if given.
 //       drawComboBadge(ctx, stage, combo, x, y)             flame + ×N + progress bar (multiplier>1)
+//       drawTargetHud(ctx, stage, { prompt='Finn alle som blir', target, lives, maxLives=3, score,
+//                                   hits, goal, combo })
+//           HUD for target mode ("Finn tallet"): same band/hearts/score layout and free top-right
+//           as drawHud, but the target number is drawn huge in a glowing circle in the centre
+//           (small prompt above it, or left of it in the compact phone layout), with "hits/goal"
+//           next to the score and one little dot per hit (filled = done) under the hearts.
+//           Also draws the combo badge below the band. Band height is stage.hudH as usual.
+//       drawTargetBanner(ctx, stage, text, t)               "Nytt tall: 24!" - drawBanner in cyan,
+//                                                           t = remaining 0..1 (wraps drawBanner)
 //       drawBanner(ctx, stage, text, color, t)              big pop-in text, t = remaining 0..1
 //       drawPanel(ctx, stage, lines:[{text,size,color}], cy, { border })   dark panel with text
 //       drawPauseOverlay(ctx, stage)
@@ -348,6 +357,74 @@ export function drawHud(ctx, stage, o = {}) {
   if (o.combo) drawComboBadge(ctx, stage, o.combo, padL, hudH + 6);
 }
 
+export function drawTargetHud(ctx, stage, o = {}) {
+  const { W, compact, hudH } = stage;
+  const padL = stage.safe.l;
+  const maxLives = o.maxLives || 3, lives = o.lives ?? maxLives;
+  const goal = o.goal || 10, hits = clamp(o.hits ?? 0, 0, goal);
+  const prompt = o.prompt || 'Finn alle som blir';
+  const accent = '#35e0ff';
+  ctx.fillStyle = 'rgba(8,10,40,0.85)';
+  ctx.fillRect(0, 0, W, hudH);
+  ctx.fillStyle = '#3b4cff';
+  ctx.fillRect(0, hudH - 2, W, 2);
+
+  // hearts + score + hits (top-left)
+  const hs = compact ? 28 : 36, hw = compact ? 23 : 30;
+  for (let i = 0; i < maxLives; i++) drawHeart(ctx, padL + i * hs, compact ? 6 : 11, hw, i < lives);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const sy = compact ? 38 : 88;
+  ctx.fillStyle = GOLD;
+  ctx.font = `bold ${compact ? 20 : 24}px ${FONT}`;
+  const score = String(o.score ?? 0);
+  ctx.fillText(score, padL, sy);
+  const sw = ctx.measureText(score).width;
+  ctx.fillStyle = '#9fb0ff';
+  ctx.font = `bold ${compact ? 15 : 17}px ${FONT}`;
+  ctx.fillText(`${hits}/${goal}`, padL + sw + 12, sy + 1);
+  // progress dots
+  const dr = compact ? 3 : 4.5, gap = compact ? 9 : 13;
+  const dy = compact ? 51 : 64;
+  for (let i = 0; i < goal; i++) {
+    const dx = padL + dr + i * gap;
+    ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+    if (i < hits) { ctx.fillStyle = GREEN; ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill(); }
+  }
+
+  // target badge (centre)
+  if (o.target != null) {
+    const text = String(o.target);
+    const r = compact ? 26 : 42;
+    const cx = W / 2, cy = compact ? 29 : 66;
+    ctx.save();
+    ctx.shadowColor = accent; ctx.shadowBlur = compact ? 14 : 24;
+    const g = ctx.createRadialGradient(cx, cy - r * 0.35, r * 0.1, cx, cy, r);
+    g.addColorStop(0, '#2b3dbd'); g.addColorStop(1, '#141a63');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = compact ? 3 : 4; ctx.strokeStyle = accent; ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitFont(ctx, text, compact ? 34 : 56, 18, r * 1.6);
+    ctx.fillText(text, cx, cy + 2);
+    // prompt: above the circle (tall HUD) or to its left (compact)
+    ctx.fillStyle = '#b9c4ff';
+    if (compact) {
+      const maxW = cx - r - 12 - (padL + 150);
+      fitFont(ctx, prompt, 14, 11, Math.max(60, maxW));
+      ctx.textAlign = 'right';
+      ctx.fillText(prompt, cx - r - 10, cy);
+    } else {
+      fitFont(ctx, prompt, 16, 12, W - 2 * Math.max(130, stage.shellBtn.w + 8));
+      ctx.textAlign = 'center';
+      ctx.fillText(prompt, cx, 12);
+    }
+  }
+  if (o.combo) drawComboBadge(ctx, stage, o.combo, padL, hudH + 6);
+}
+
 // ------------------------------------------------------- banners and panels
 export function drawBanner(ctx, stage, text, color, t) {
   const { W, H } = stage;
@@ -359,6 +436,10 @@ export function drawBanner(ctx, stage, text, color, t) {
   ctx.strokeText(text, W / 2, H * 0.42);
   ctx.fillText(text, W / 2, H * 0.42);
   ctx.restore();
+}
+
+export function drawTargetBanner(ctx, stage, text, t) {
+  drawBanner(ctx, stage, text, '#35e0ff', t);
 }
 
 export function drawPanel(ctx, stage, lines, cy, o = {}) {

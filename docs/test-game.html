@@ -15,7 +15,7 @@
 <div id="stage"><canvas id="c"></canvas></div>
 <pre id="result"></pre>
 <script type="module">
-import { createQuestionSource } from '../js/questions.js';
+import { createQuestionSource, createTargetSource } from '../js/questions.js';
 const params = new URLSearchParams(location.search);
 // ?game=whack|balloons|invaders (default invaders); ?setfile=matte/gange-6-9.json (relative to ../sets/)
 const gameName = (params.get('game') || 'invaders').replace(/[^a-z]/g, '');
@@ -38,10 +38,15 @@ const set = setFile
   ? await (await fetch(new URL('../sets/' + setFile, import.meta.url))).json()
   : (sets[params.get('set')] || sets.multiply);
 
+// ?mode=classic forces classic mode (targetSource = null); otherwise generator sets get target mode.
+const targetSource = params.get('mode') === 'classic' ? null : createTargetSource(set);
+
 const sound = { play: (n) => console.log('sound:', n) };
 const out = document.getElementById('result');
 window.__game = game.start(document.getElementById('c'), {
   source: createQuestionSource(set, { options: 4 }),
+  targetSource,
+  targetRound: Number(params.get('target')) || 10,
   sound,
   roundLength: Number(params.get('len')) || 20,
   onEnd: (r) => { window.__result = r; out.textContent = JSON.stringify(r, null, 2); console.log('onEnd', r); },

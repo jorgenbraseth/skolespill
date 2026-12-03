@@ -81,6 +81,26 @@ export function createQuestionSource(set, { options = 4 } = {})
   fallback random nearby numbers.
 - Generators avoid repeating any of the last 5 questions.
 
+### Target mode (`createTargetSource`)
+
+```js
+export function createTargetSource(set, { correctRatio = 0.4 } = {})
+// null for item sets; for generator sets:
+// { kind: 'target', prompt: 'Finn alle som blir',
+//   newTarget() -> { target: string },      // picks a target; also called implicitly by first next()
+//   next() -> { label, value, correct, explain },   // label "3 · 4", value "12", explain "3 · 4 = 12"
+//   remainingDistinct() -> number,          // distinct correct puzzles not yet shown for this target
+//   setActive(labels: string[]) }           // labels on screen now; next() never returns one of them
+```
+- All puzzles of the generator's ranges are enumerated (same notation as createQuestionSource,
+  `maxResult` respected, subtraction never negative, divisions exact) and grouped by answer.
+- Targets have >= 3 distinct puzzles (non-trivial ones preferred; results 0/1 and ×0/×1/+0/:1
+  puzzles are avoided when alternatives exist); never the same target twice in a row.
+- ~`correctRatio` of `next()` calls return a correct puzzle (answer == current target; each correct
+  puzzle is shown once before any repeats). The rest are near-misses (answer within a few of the
+  target, neighbouring table facts), never answer == target.
+- `createQuestionSource` is unchanged and is still created alongside.
+
 ## 3. Game module contract (`js/games/*.js`)
 
 ```js
@@ -92,6 +112,8 @@ export function start(canvas, {
   sound,         // { play(name) }  names: 'shoot','good','bad','levelup','gameover','win'
   roundLength,   // number of questions in a round (default 20)
   onEnd,         // (result) => void, called exactly once
+  targetSource,  // optional, createTargetSource() (null for item sets): non-null => target mode
+  targetRound,   // correct hits per round in target mode (app passes 10)
 }) // returns { stop(), pause(), resume() }
 
 // result = { score, questions, correct, firstTry, wrong, missed, completed }
@@ -106,6 +128,15 @@ export function start(canvas, {
   on a phone in portrait.
 - `js/games/index.js`: `export const games = [invaders]` where each entry is the
   module namespace (`import * as invaders from './invaders.js'`).
+
+Target mode (`targetSource != null`, supported by whack and balloons; invaders ignores it):
+the game shows one target number (HUD via `drawTargetHud`) and puzzles whose `correct` is true must
+be hit; the target changes after 5 correct hits or when `remainingDistinct() < 3`
+(`drawTargetBanner` "Nytt tall: 24!"). A wrong hit costs a heart, an escaped correct puzzle only
+resets the combo. The round ends at `targetRound` correct hits. Result in target mode:
+`questions = targetRound`, `correct` = correct hits, `wrong` = wrong hits, `missed` = escaped correct
+puzzles, `firstTry = max(0, correct − wrong)`, `completed` = targetRound hits reached with hearts left,
+plus `bestCombo`. The star formula below is unchanged. See `docs/PLAN-target-mode.md`.
 
 Stars are computed by the app, not the game:
 `completed && firstTry/questions ≥ 0.9 → 3`, `completed && ≥ 0.7 → 2`, `completed → 1`, else 0.
