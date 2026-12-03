@@ -1,12 +1,12 @@
 # Skolespill – Architecture (v1)
 
-Static PWA, plain ES modules, no build step. Served from repo root on GitHub Pages (`main` branch, `/`).
+Static PWA, plain ES modules, no build step. Served from repo root on GitHub Pages (`main` branch, `/`), currently at a sub-path (`/skolespill/`), later at a domain root. **All paths must be relative / base-path agnostic** (JS: `new URL('../sets/x', import.meta.url)`; sw.js: base from `self.registration.scope`).
 
 ```
 index.html              app shell (all screens as <section>s)
 manifest.webmanifest    PWA manifest
-sw.js                   service worker (root scope)
-CNAME, .nojekyll        GitHub Pages custom domain / disable Jekyll
+sw.js                   service worker (scope = its own directory)
+(CNAME)  .nojekyll      GitHub Pages custom domain (re-add when moving) / disable Jekyll
 icons/icon.svg          app icon
 css/style.css
 js/app.js               screens, routing, wiring (entry point, type=module)
@@ -38,7 +38,7 @@ sets/<subject>/<id>.json
   ]
 }
 ```
-`file` is relative to `/sets/`. `grades` = list of trinn (1–7) the set suits.
+`file` is relative to `sets/`. `grades` = list of trinn (1–7) the set suits.
 
 A set file has the same `id`, `title`, `subject`, `grades`, an optional `prompt`
 (shown above every question, e.g. "Hva heter dette på engelsk?") and **either**
@@ -128,13 +128,13 @@ localStorage being unavailable (fall back to in-memory).
 - `sw.js`: `CACHE_VERSION` constant. On install, precache the app shell (all files
   above except set files) + `sets/index.json`. Cache `skolespill-shell-<v>` is
   stale-while-revalidate; old shell caches deleted on activate.
-- Set files live in cache `skolespill-sets` (not versioned). Requests to `/sets/*.json`:
+- Set files live in cache `skolespill-sets` (not versioned). Requests under `<base>/sets/` (except index.json):
   network-first, falling back to cache. When a fetched set is already in the sets cache,
   update the cached copy.
 - `offline.js`: `downloadSet(entry)`, `removeSet(entry)`, `downloadAll(entries)`,
   `isAvailable(entry)` (online || downloaded), `onStatusChange(cb)`. Uses
   `caches.open('skolespill-sets')` directly from the page, and mirrors the id list in storage.
-- `loadSet(entry)` lives in app.js: `fetch('/sets/' + entry.file)` (the SW handles fallback).
+- `loadSet(entry)` lives in app.js: `fetch(new URL('../sets/' + entry.file, import.meta.url))` (the SW handles fallback).
 
 ## 6. Screens (app.js) – UI in Norwegian
 

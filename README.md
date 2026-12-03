@@ -3,7 +3,8 @@
 An arcade of small learning games for Norwegian primary school kids (1.–7. trinn).
 It is a static, offline-capable PWA: plain JavaScript ES modules, no build step, no
 dependencies, no external fonts or CDNs. The UI is in Norwegian bokmål. Hosted at
-<https://spill.braseth.family> (GitHub Pages).
+<https://jorgenbraseth.github.io/skolespill/> (GitHub Pages; planned move to
+<https://spill.braseth.family>).
 
 Games and problem sets are decoupled: every game works with every problem set.
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full interfaces.
@@ -15,8 +16,9 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-The app must be served from the site root (paths such as `/sw.js` and `/sets/...` are
-absolute). Service workers only work on `localhost` or HTTPS, not `file://`.
+The app is base-path agnostic: it works at a domain root and under a sub-path (e.g.
+`/skolespill/`). **All paths must stay relative** (HTML/manifest/CSS use relative URLs; JS
+resolves against `import.meta.url`; `sw.js` derives its base from its registration scope). Service workers only work on `localhost` or HTTPS, not `file://`.
 
 When any shell file changes (HTML, CSS, JS, icons, manifest), bump `CACHE_VERSION` in
 `sw.js` so installed copies pick up the update, and add new shell files to its
@@ -32,7 +34,7 @@ precache list.
      "grades": [5, 6, 7], "prompt": "Hva er fortid av",
      "items": [ { "q": "go", "a": "went", "wrong": ["goed", "gone"] } ] }
    ```
-2. Register it in `sets/index.json` (`id`, `file` relative to `/sets/`, `title`,
+2. Register it in `sets/index.json` (`id`, `file` relative to `sets/`, `title`,
    `subject`, `grades`). New subjects go in the `subjects` map.
 
 Keep answers short (12 characters or fewer). Full format: `docs/ARCHITECTURE.md`, sections 1–2.
@@ -53,10 +55,16 @@ that corner (about 120 x 64 px) free of HUD elements.
 The site is served straight from the root of `main` – no build step.
 
 1. Repo → Settings → Pages → Source: *Deploy from a branch*, branch `main`, folder `/ (root)`.
-2. The `CNAME` file sets the custom domain `spill.braseth.family`.
-3. In Cloudflare DNS for `braseth.family`, add `CNAME spill → jorgenbraseth.github.io`
+2. Currently served at <https://jorgenbraseth.github.io/skolespill/> (no `CNAME` file).
+
+Moving to `spill.braseth.family` later:
+
+1. Re-add a `CNAME` file in the repo root with the content `spill.braseth.family`.
+2. In Cloudflare DNS for `braseth.family`, add `CNAME spill → jorgenbraseth.github.io`
    with the proxy **off** (grey cloud, "DNS only") so GitHub can issue the HTTPS certificate.
-4. In Settings → Pages, tick **Enforce HTTPS** once the certificate is ready.
+3. In Settings → Pages, tick **Enforce HTTPS** once the certificate is ready.
+
+No code changes are needed, since all paths are relative.
 
 Every push to `main` deploys. Bump `CACHE_VERSION` in `sw.js` when shell files change so
 installed/offline copies pick up the update. GitHub Pages can't set custom headers, so the

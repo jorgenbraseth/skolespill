@@ -1,7 +1,10 @@
 # Skolespill – CLAUDE.md
 
 Arcade of learning games for primary school kids (1.–7. trinn), hosted at
-**spill.braseth.family** (GitHub Pages from `main`, custom domain via `CNAME`; DNS on Cloudflare). 100 % static, offline-capable PWA.
+**https://jorgenbraseth.github.io/skolespill/** (GitHub Pages from `main`; later to move to
+`spill.braseth.family` by re-adding `CNAME` + Cloudflare DNS, see README). **All paths must stay
+relative** so the same files work at a root and a sub-path (no `/foo` URLs; JS uses
+`new URL(..., import.meta.url)`, `sw.js` uses `self.registration.scope`). 100 % static, offline-capable PWA.
 
 ## Working rules (from Jørgen – always follow)
 

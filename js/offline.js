@@ -5,7 +5,8 @@ import { getDownloaded, setDownloaded } from './storage.js';
 const SETS_CACHE = 'skolespill-sets';
 
 export const canCache = () => typeof caches !== 'undefined' && !!caches.open;
-const setUrl = (entry) => '/sets/' + entry.file;
+// Absolute URL resolved against this module, so it works at any base path and matches sw.js cache keys.
+const setUrl = (entry) => new URL('../sets/' + entry.file, import.meta.url).href;
 export const isOnline = () => navigator.onLine !== false;
 
 export async function downloadSet(entry) {

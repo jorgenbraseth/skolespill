@@ -304,7 +304,7 @@ function renderArcade() {
 /* ---------- screen 3: sets ---------- */
 async function loadCatalogue() {
   try {
-    const res = await fetch('/sets/index.json');
+    const res = await fetch(new URL('../sets/index.json', import.meta.url));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!data || !Array.isArray(data.sets)) throw new Error('bad catalogue');
@@ -450,7 +450,7 @@ async function toggleDownload(entry) {
 
 /* ---------- screen 4: play ---------- */
 async function loadSet(entry) {
-  const res = await fetch('/sets/' + entry.file);
+  const res = await fetch(new URL('../sets/' + entry.file, import.meta.url));
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
@@ -648,7 +648,7 @@ function wire() {
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => console.warn('SW registration failed', err));
+    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch((err) => console.warn('SW registration failed', err));
   });
 }
 
