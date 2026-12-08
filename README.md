@@ -4,7 +4,7 @@ An arcade of small learning games for Norwegian primary school kids (1.–7. tri
 It is a static, offline-capable PWA: plain JavaScript ES modules, no build step, no
 dependencies, no external fonts or CDNs. The UI is in Norwegian bokmål. Hosted at
 <https://jorgenbraseth.github.io/skolespill/> (GitHub Pages; planned move to
-<https://spill.braseth.family>).
+<https://skolespill.braseth.family>).
 
 Games and problem sets are decoupled: every game works with every problem set.
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full interfaces.
@@ -57,10 +57,10 @@ The site is served straight from the root of `main` – no build step.
 1. Repo → Settings → Pages → Source: *Deploy from a branch*, branch `main`, folder `/ (root)`.
 2. Currently served at <https://jorgenbraseth.github.io/skolespill/> (no `CNAME` file).
 
-Moving to `spill.braseth.family` later:
+Moving to `skolespill.braseth.family` later:
 
-1. Re-add a `CNAME` file in the repo root with the content `spill.braseth.family`.
-2. In Cloudflare DNS for `braseth.family`, add `CNAME spill → jorgenbraseth.github.io`
+1. Re-add a `CNAME` file in the repo root with the content `skolespill.braseth.family`.
+2. In Cloudflare DNS for `braseth.family`, add `CNAME skolespill → jorgenbraseth.github.io`
    with the proxy **off** (grey cloud, "DNS only") so GitHub can issue the HTTPS certificate.
 3. In Settings → Pages, tick **Enforce HTTPS** once the certificate is ready.
 
