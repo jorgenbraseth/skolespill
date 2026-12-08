@@ -15,7 +15,9 @@ js/offline.js           download/remove problem sets for offline, online status
 js/sound.js             tiny WebAudio sfx + mute
 js/questions.js         problem set -> question source (incl. math generators)
 js/games/index.js       game registry
-js/games/invaders.js    game #1
+js/games/kit.js         shared helpers for tap games
+js/games/whack.js       Slå-en-fakta
+js/games/balloons.js    Ballong-pop
 sets/index.json         catalogue of problem sets
 sets/<subject>/<id>.json
 ```
@@ -104,8 +106,8 @@ export function createTargetSource(set, { correctRatio = 0.4 } = {})
 ## 3. Game module contract (`js/games/*.js`)
 
 ```js
-export const meta = { id: 'invaders', name: 'Svar-Invaders', emoji: '👾',
-                      description: 'Skyt romvesenet som har riktig svar!' };
+export const meta = { id: 'whack', name: 'Slå-en-fakta', emoji: '🔨',
+                      description: 'Slå muldvarpen med riktig svar!' };
 
 export function start(canvas, {
   source,        // question source from createQuestionSource()
@@ -123,13 +125,12 @@ export function start(canvas, {
 ```
 - The game owns the canvas: it must size it to its parent element (CSS pixels ×
   devicePixelRatio), handle `resize`, and remove every listener/RAF in `stop()`.
-- Input: keyboard (←/→ or A/D, Space to shoot, P/Esc pause) **and** pointer/touch
-  (ship follows finger horizontally; tap/press shoots). Must be playable one-handed
-  on a phone in portrait.
-- `js/games/index.js`: `export const games = [invaders]` where each entry is the
-  module namespace (`import * as invaders from './invaders.js'`).
+- Input: pointer/touch (tap targets) **and** keyboard (P/Esc pause). Must be playable
+  on a phone in landscape.
+- `js/games/index.js`: `export const games = [whack, balloons]` where each entry is the
+  module namespace (`import * as whack from './whack.js'`).
 
-Target mode (`targetSource != null`, supported by whack and balloons; invaders ignores it):
+Target mode (`targetSource != null`, supported by whack and balloons):
 the game shows one target number (HUD via `drawTargetHud`) and puzzles whose `correct` is true must
 be hit; the target changes after 5 correct hits or when `remainingDistinct() < 3`
 (`drawTargetBanner` "Nytt tall: 24!"). A wrong hit costs a heart, an escaped correct puzzle only

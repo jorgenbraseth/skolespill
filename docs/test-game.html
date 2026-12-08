@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Test: Svar-Invaders</title>
+<title>Test game</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #stage { position: fixed; inset: 0; }
@@ -17,8 +17,8 @@
 <script type="module">
 import { createQuestionSource, createTargetSource } from '../js/questions.js';
 const params = new URLSearchParams(location.search);
-// ?game=whack|balloons|invaders (default invaders); ?setfile=matte/gange-6-9.json (relative to ../sets/)
-const gameName = (params.get('game') || 'invaders').replace(/[^a-z]/g, '');
+// ?game=whack|balloons (default whack); ?setfile=matte/gange-6-9.json (relative to ../sets/)
+const gameName = (params.get('game') || 'whack').replace(/[^a-z]/g, '');
 const game = await import(`../js/games/${gameName}.js`);
 document.title = 'Test: ' + game.meta.name;
 
