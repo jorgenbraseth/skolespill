@@ -1,38 +1,57 @@
-// Skolespill service worker. Bump CACHE_VERSION whenever shell files change.
-const CACHE_VERSION = 'v9';
+// Skolespill service worker: precaches the whole app (shell + all JS + all content) so it works fully offline.
+// Bump CACHE_VERSION whenever any precached file changes. Regenerate the list with `node tools/sw-files.mjs`
+// (tests/sw.test.mjs fails when a file is missing from it).
+const CACHE_VERSION = 'v10';
 const SHELL_CACHE = 'skolespill-shell-' + CACHE_VERSION;
-const SETS_CACHE = 'skolespill-sets'; // not versioned: holds user-downloaded problem sets
 
 // Base path of the app (works at a domain root and under a sub-path like /skolespill/).
 const BASE = new URL('./', self.registration.scope).href;
 
 // Relative to BASE.
-const SHELL_FILES = [
+const PRECACHE = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/style.css',
-  'js/app.js',
-  'js/storage.js',
-  'js/offline.js',
-  'js/sound.js',
-  'js/questions.js',
-  'js/games/index.js',
-  'js/games/kit.js',
-  'js/games/whack.js',
-  'js/games/balloons.js',
+  'js/map/map.css',
   'icons/icon.svg',
   'icons/icon-maskable.svg',
   'icons/icon-180.png',
   'icons/icon-192.png',
-  'sets/index.json',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'js/app.js',
+  'js/content/generators.js',
+  'js/content/loader.js',
+  'js/engine/answer.js',
+  'js/engine/leitner.js',
+  'js/engine/mission.js',
+  'js/engine/progress.js',
+  'js/games/balloons.js',
+  'js/games/calm.js',
+  'js/games/index.js',
+  'js/games/keypad.js',
+  'js/games/kit.js',
+  'js/games/rocket.js',
+  'js/games/visuals.js',
+  'js/games/whack.js',
+  'js/map/layout.js',
+  'js/map/mapView.js',
+  'js/map/render.js',
+  'js/sound.js',
+  'js/storage.js',
+  'content/index.json',
+  'content/matte/trinn-3.json',
+  'content/matte/trinn-4.json',
+  'content/matte/trinn-5.json',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    // Add one by one so a single missing file doesn't abort the whole install.
-    await Promise.all(SHELL_FILES.map(async (rel) => {
+    // Fetch each file fresh (bypass the HTTP cache). One failure must not leave a half-cached app silently:
+    // we still install, and the stale-while-revalidate fetch handler fills gaps when online.
+    await Promise.all(PRECACHE.map(async (rel) => {
       const url = new URL(rel, BASE).href;
       try {
         const res = await fetch(new Request(url, { cache: 'reload' }));
@@ -46,14 +65,13 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+    // Drop old shell versions and the v1 "skolespill-sets" download cache.
     await Promise.all(keys
-      .filter((k) => k.startsWith('skolespill-shell-') && k !== SHELL_CACHE)
+      .filter((k) => (k.startsWith('skolespill-shell-') && k !== SHELL_CACHE) || k === 'skolespill-sets')
       .map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
-
-const isSetFile = (url) => url.href.startsWith(BASE + 'sets/') && url.href !== BASE + 'sets/index.json';
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -61,33 +79,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.href === BASE + 'sw.js') return;
-
-  if (isSetFile(url)) {
-    event.respondWith(setFileResponse(req));
-    return;
-  }
   event.respondWith(shellResponse(req, event));
 });
 
-// Set files: network first, fall back to the sets cache; refresh cached copy when present.
-async function setFileResponse(req) {
-  const cache = await caches.open(SETS_CACHE);
-  const key = new Request(new URL(req.url).origin + new URL(req.url).pathname);
-  try {
-    const res = await fetch(req);
-    if (res.ok && await cache.match(key)) await cache.put(key, res.clone());
-    return res;
-  } catch (err) {
-    const hit = await cache.match(key);
-    if (hit) return hit;
-    return new Response('{"error":"offline"}', {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-}
-
-// Shell: stale-while-revalidate.
+// Stale-while-revalidate.
 async function shellResponse(req, event) {
   const cache = await caches.open(SHELL_CACHE);
   const isNav = req.mode === 'navigate';

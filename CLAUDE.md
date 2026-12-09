@@ -15,8 +15,7 @@ relative** so the same files work at a root and a sub-path (no `/foo` URLs; JS u
   feature implementation, Haiku for mechanical work (content/data files, renames).
   Give each subagent clear file ownership so parallel agents don't collide, and
   review/test their output before reporting back.
-- One game at a time. A new game must work with *every* problem set (games and
-  content are decoupled).
+- Arcade shells (whack, balloons, rocket, calm) work with all content; subject-specific games declare which item types they support (meta.inputs / meta.long).
 
 ## Product principles (from Jørgen)
 
@@ -52,12 +51,14 @@ relative** so the same files work at a root and a sub-path (no `/foo` URLs; JS u
 
 ## Layout
 
-See `docs/ARCHITECTURE.md` for interfaces (problem-set format, question source,
-game module contract, storage keys, service worker).
+See `docs/ARCHITECTURE.md` for interfaces (content/engine, game contract, storage keys, service worker)
+and `docs/PLAN-v2-tech.md` for the full spec.
 
 ## Local dev
 
 ```
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
-Bump `CACHE_VERSION` in `sw.js` whenever shell files change.
+Tests: `/opt/node22/bin/node --test tests/*.test.mjs` (`node --test tests/` does not work in node 22) and
+`python3 tests/e2e/smoke.py` (playwright). Bump `CACHE_VERSION` in `sw.js` whenever precached files change and
+regenerate its list with `node tools/sw-files.mjs` (a unit test checks it).

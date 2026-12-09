@@ -1,0 +1,85 @@
+/* Adventure map: canvas, zoom buttons and bottom sheet. Container must have a definite size. */
+.sm-root { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; background: #0b1030; }
+.sm-canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+.sm-canvas:active { cursor: grabbing; }
+
+.sm-zoom { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+.sm-btn {
+  width: 52px; height: 52px; border: 0; border-radius: 16px; padding: 0;
+  background: var(--panel, #1b2160); color: var(--text, #f4f6ff); font-size: 1.6rem; font-weight: 900; line-height: 1;
+  box-shadow: 0 4px 0 #0d1140; display: inline-flex; align-items: center; justify-content: center;
+}
+.sm-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d1140; }
+
+.sm-sheet {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3;
+  width: min(100%, 720px); max-height: 92%; overflow: auto;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: var(--panel, #1b2160); color: var(--text, #f4f6ff);
+  border-radius: 26px 26px 0 0; border: 3px solid #2b33a0; border-bottom: 0;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.45);
+  font-family: var(--font, system-ui, sans-serif);
+  animation: sm-up 0.22s ease-out;
+}
+@keyframes sm-up { from { transform: translate(-50%, 40px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+.sm-sheet[hidden] { display: none; }
+
+.sm-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.sm-emoji { font-size: 2.4rem; line-height: 1; flex: none; }
+.sm-title { flex: 1; min-width: 0; }
+.sm-title h2 { margin: 0; font-size: 1.35rem; line-height: 1.15; }
+.sm-title p { margin: 2px 0 0; font-size: 1.1rem; letter-spacing: 2px; }
+.sm-close {
+  flex: none; width: 48px; height: 48px; border: 0; border-radius: 14px; font-size: 1.3rem; font-weight: 900;
+  background: #0d1140; color: var(--text, #f4f6ff);
+}
+.sm-msg { margin: 6px 0 4px; font-size: 1.2rem; font-weight: 700; }
+.sm-sub { margin: 0; color: var(--muted, #a9b0e0); }
+
+.sm-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sm-card {
+  min-height: 96px; border: 0; border-radius: 18px; padding: 8px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: #272e8c; color: var(--text, #f4f6ff); box-shadow: 0 4px 0 #0d1140;
+}
+.sm-card:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d1140; }
+.sm-card-gem { font-size: 1.4rem; line-height: 1.1; }
+.sm-card-name { font-weight: 800; font-size: 1rem; }
+.sm-card-status { font-weight: 900; font-size: 1.1rem; }
+.sm-card-rec { font-size: 0.8rem; color: var(--yellow, #ffd23f); }
+.sm-card.open { background: linear-gradient(#3b8cff, #2a63d8); }
+.sm-card.partial { background: linear-gradient(#a77bff, #7c4fe0); }
+.sm-card.done { background: linear-gradient(#34c46a, #1f9a4c); }
+.sm-card.locked { background: #2a2f63; color: #8d93c8; box-shadow: none; }
+
+.sm-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.sm-pick span { font-weight: 800; }
+.sm-game {
+  flex: 1; min-width: 140px; min-height: 52px; border: 0; border-radius: 16px; font-size: 1.1rem; font-weight: 900;
+  background: linear-gradient(#ffd23f, #ff8a3d); color: #2a1200; box-shadow: 0 4px 0 #8a4210;
+}
+.sm-game:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a4210; }
+
+.sm-bar { height: 16px; margin-top: 8px; border-radius: 8px; background: #0d1140; overflow: hidden; }
+.sm-bar > div { height: 100%; background: linear-gradient(90deg, #35e0ff, #3d8bff); border-radius: 8px; }
+
+/* short landscape (phones): compact sheet */
+@media (max-height: 460px) {
+  .sm-sheet { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; width: min(100%, 640px); }
+  .sm-head { margin-bottom: 6px; gap: 8px; }
+  .sm-emoji { font-size: 1.8rem; }
+  .sm-title h2 { font-size: 1.1rem; }
+  .sm-title p { font-size: 0.9rem; margin: 0; }
+  .sm-msg { font-size: 1rem; margin: 2px 0; }
+  .sm-cards { gap: 8px; }
+  .sm-card { min-height: 64px; padding: 4px; gap: 0; }
+  .sm-card-gem { font-size: 1.1rem; }
+  .sm-card-name { font-size: 0.85rem; }
+  .sm-card-status { font-size: 0.95rem; }
+  .sm-pick { margin-top: 6px; gap: 8px; }
+  .sm-game { min-height: 48px; font-size: 1rem; }
+  .sm-btn { width: 48px; height: 48px; font-size: 1.4rem; }
+  .sm-zoom { gap: 6px; }
+  .sm-sheet-open .sm-zoom { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sm-sheet { animation: none; } }

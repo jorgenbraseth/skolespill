@@ -1,11 +1,12 @@
 // whack.js - "Slå-en-fakta": whack-a-mole where every muldvarp holds a sign with an answer.
-// Contract: see docs/ARCHITECTURE.md section 3; design: docs/PLAN-tap-games.md section 2.
+// Contract v2: see docs/PLAN-v2-tech.md section 3 (mission-driven, modes 'mission' | 'record');
+// design: docs/PLAN-tap-games.md section 2.
 // Built on js/games/kit.js. UI strings are Norwegian bokmål.
 
 import {
   FONT, GREEN, RED, GOLD, clamp, rand, pick,
   createStage, createLoop, createGate, createParticles, createPopups, createCombo, scoreFor,
-  roundRect, drawHud, drawTargetHud, drawTargetBanner, drawBanner, fitFont, drawPanel, drawPauseOverlay, drawAnswerLabel, fitLabelFont,
+  roundRect, drawHud, drawMissionHud, drawBanner, fitFont, drawPanel, drawPauseOverlay, drawAnswerLabel, fitLabelFont,
 } from './kit.js';
 
 export const meta = {
@@ -13,11 +14,15 @@ export const meta = {
   name: 'Slå-en-fakta',
   emoji: '🔨',
   description: 'Slå muldvarpen med riktig svar!',
+  inputs: ['choice'],
+  long: false,
 };
 
 // ---------------------------------------------------------------- constants
 const LIVES = 3;
-const LEVEL_EVERY = 5;               // questions per level
+const LEVEL_EVERY = 5;               // questions per level (timing ramp)
+const MAX_LEVEL = 8;                 // cap of the timing ramp (fair for 8-year-olds)
+const FAST_BONUS_LEVELS = 2;         // mission.speed 'fast' starts this many levels up
 const SHOW_BASE = 2.6, SHOW_PER_LEVEL = 0.2, SHOW_MIN = 1.2;   // s a mole stays up
 const GENTLE_QUESTIONS = 3, GENTLE_FACTOR = 1.3;               // first questions: longer show time
 const RISE_T = 0.18, SINK_T = 0.22, FAST_SINK_T = 0.1;         // s
@@ -26,12 +31,6 @@ const FORCE_CORRECT_AFTER = 1.7;     // s without the correct mole up => force i
 const REVEAL_OK = 1.2, REVEAL_FAIL = 2.2, END_BANNER = 1.5, LEVEL_BANNER = 1.4;
 const HIT_HOLD = 0.5;                // s a bonked mole stays visible
 const HAMMER_LIFE = 0.42;
-// target mode ("Finn tallet")
-const T_CHANGE_AFTER = 5;            // correct hits per target
-const T_RAMP_EVERY = 3;              // correct hits per speed level
-const T_SHOW_BASE = 3.6, T_SHOW_PER_LEVEL = 0.25, T_SHOW_MIN = 1.9;
-const T_FORCE_CORRECT_AFTER = 1.5;   // s without a correct mole up => force one
-const T_SWITCH_T = 1.7, T_END_BANNER = 2.0, T_HINT_WRONG = 1.8, T_HINT_MISSED = 2.3;
 const SPEED_BONUS_WINDOW = 5;        // s after question start over which the speed bonus decays
 
 const GRASS_TOP = '#6bd36b', GRASS_BOTTOM = '#2f9a4a';
@@ -213,25 +212,33 @@ function drawHammer(ctx, x, y, age, k) {
 }
 
 // -------------------------------------------------------------------- start
-export function start(canvas, { source, targetSource = null, targetRound = 10, sound, roundLength = 20, onEnd } = {}) {
-  const T = !!targetSource;          // target mode ("Finn tallet") vs classic
+/**
+ * Contract v2 start. `mission` = Mission (docs/PLAN-v2-tech.md 2.3), `mode` 'mission' (no hearts, ends at
+ * isDone/isCapped) | 'record' (3 hearts as before). Returns { stop, pause, resume, inspect, debugAnswer }.
+ */
+export function start(canvas, { mission, sound, mode = 'mission', onEnd } = {}) {
+  const record = mode === 'record';
+  const speed = mission.speed || 'normal';
   const play = (name) => { try { sound && sound.play(name); } catch (e) { /* ignore */ } };
   const particles = createParticles(), popups = createPopups(), combo = createCombo();
   let stopped = false, ended = false;
 
+  /** Timing level: calm = always the gentle start values, normal = ramp, fast = ramp starting higher. */
+  const rampLevel = (n) => (speed === 'calm' ? 1
+    : Math.min(MAX_LEVEL, 1 + Math.floor(n / LEVEL_EVERY) + (speed === 'fast' ? FAST_BONUS_LEVELS : 0)));
+
   const state = {
     phase: 'play',          // 'play' | 'reveal' | 'end'
-    t: 0, score: 0, lives: LIVES,
-    qIndex: 0, level: 1,
-    stats: { questions: 0, correct: 0, firstTry: 0, wrong: 0, missed: 0 },
-    q: null, qTime: 0, qWrong: false, missCount: 0,
+    t: 0, playMs: 0, score: 0, lives: LIVES,
+    qIndex: 0, level: rampLevel(0), shownProgress: mission.progress().correct,
+    stats: { questions: 0, correct: 0, wrong: 0, missed: 0 },
+    q: null, qTime: 0, qWrong: false, answered: false, missCount: 0,
     sinceCorrect: 0, spawnTimer: 0, spawnedAny: false,
     reveal: null, levelBanner: null, endBanner: null, completed: false,
     keyUsed: false,
-    target: null, hits: 0, targetHits: 0, switchT: 0, bannerText: '', ready: false,
   };
-  let hints = [];           // target mode: { x, y, text, color, t, life }
-  let moles = [];           // { hole, label, correct, phase:'rise'|'up'|'sink'|'hit', up, timer, hit, tHit, t, seed, show, fastSink }
+  let hints = [];           // { x, y, text, color, t, life }
+  let moles = [];           // { hole, label, correct, phase:'rise'|'up'|'sink'|'hit', up, timer, hit, tHit, t, seed, fastSink }
   let hammers = [];         // { x, y, age }
   let grid = { cols: 3, rows: 3, left: 0, top: 0, cellW: 100, cellH: 100, d: makeDims(100, 100), font: 20 };
   let keyMap = {};          // digit key -> hole index
@@ -254,7 +261,7 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     const cellW = (right - left) / cols, cellH = (bottom - top) / rows;
     grid = { cols, rows, left, top, cellW, cellH, d: makeDims(cellW, cellH, compact ? 0 : portrait ? 0.6 : 1), font: 20 };
     // Shared label font for the current question's options.
-    if (!T && state.q) grid.font = fitLabelFont(stage.ctx, stage, state.q.options, grid.d.fontMax, grid.d.signMaxW - 24);
+    if (state.q) grid.font = fitLabelFont(stage.ctx, stage, state.q.options.map(String), grid.d.fontMax, grid.d.signMaxW - 24);
     // Digit keys -> holes: numpad layout for 3x3, reading order (1..9, 0) otherwise.
     const order = cols === 3 && rows === 3 ? ['7', '8', '9', '4', '5', '6', '1', '2', '3']
       : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -276,42 +283,24 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
 
   // ---------------------------------------------------------------- questions
   function showTime() {
-    if (T) {
-      const base = Math.max(T_SHOW_MIN, T_SHOW_BASE - T_SHOW_PER_LEVEL * (state.level - 1));
-      return base * (state.hits < 2 ? GENTLE_FACTOR : 1);
-    }
     const base = Math.max(SHOW_MIN, SHOW_BASE - SHOW_PER_LEVEL * (state.level - 1));
-    return base * (state.stats.questions <= GENTLE_QUESTIONS ? GENTLE_FACTOR : 1);
+    const gentle = speed === 'calm' || state.stats.questions <= GENTLE_QUESTIONS;
+    return base * (gentle ? GENTLE_FACTOR : 1);
   }
-  const maxUp = () => {
-    if (!T) return state.level <= 1 ? 2 : 3;
-    const cells = grid.cols * grid.rows;
-    const base = stage.compact ? 2 : 3, cap = stage.compact ? 4 : 5;
-    return clamp(base + Math.floor((state.level - 1) / 2), 1, Math.min(cap, cells - 2));
-  };
-
-  function startTargetRound() {
-    state.target = targetSource.newTarget().target;
-    state.hits = 0; state.targetHits = 0; state.level = 1;
-    state.sinceCorrect = 0; state.spawnTimer = 0.4;
-    state.ready = true;
-    moles = [];
-    layout();
-    state.phase = 'play';
-  }
+  const maxUp = () => (state.level <= 1 ? 2 : 3);
 
   function presentQuestion() {
-    const q = source.next();
+    const q = mission.next();
     state.q = q;
-    state.qWrong = false; state.qTime = 0; state.missCount = 0;
+    state.qWrong = false; state.answered = false; state.qTime = 0; state.missCount = 0;
     state.sinceCorrect = 0; state.spawnTimer = 0.35; state.spawnedAny = false;
     state.stats.questions++;
     const prevLevel = state.level;
-    state.level = 1 + Math.floor(state.qIndex / LEVEL_EVERY);
+    state.level = rampLevel(state.qIndex);
     state.qIndex++;
     if (state.level > prevLevel) {
       play('levelup');
-      state.levelBanner = { text: `Nivå ${state.level}!`, t: LEVEL_BANNER };
+      state.levelBanner = { text: `Nivå ${state.level - (speed === 'fast' ? FAST_BONUS_LEVELS : 0)}!`, t: LEVEL_BANNER };
     }
     moles = [];
     layout();
@@ -354,88 +343,10 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     state.spawnTimer = ok ? rand(0.45, 0.85) * clamp(1 - 0.06 * (state.level - 1), 0.7, 1) : 0.2;
   }
 
-  /** Target mode: spawn one puzzle mole from the target source (optionally insisting on a correct one). */
-  function spawnTarget(forceCorrect) {
-    const taken = new Set(moles.map((m) => m.hole));
-    if (taken.size >= grid.cols * grid.rows) return false;
-    targetSource.setActive(moles.map((m) => m.label));
-    let p = targetSource.next();
-    if (forceCorrect) {
-      for (let i = 0; i < 40 && !p.correct; i++) p = targetSource.next();
-      if (!p.correct) return false;
-    }
-    return spawnMole(p.label, p.correct, { value: p.value, explain: p.explain });
-  }
-
-  function updateSpawningT(dt) {
-    const correctUp = moles.some((m) => m.correct && isUp(m));
-    state.sinceCorrect = correctUp ? 0 : state.sinceCorrect + dt;
-    const upCount = moles.filter(isUp).length;
-    if (!correctUp && state.sinceCorrect > T_FORCE_CORRECT_AFTER && upCount < maxUp() + 1) {
-      if (spawnTarget(true)) state.spawnTimer = rand(0.3, 0.55);
-      return;
-    }
-    state.spawnTimer -= dt;
-    if (state.spawnTimer > 0 || upCount >= maxUp()) return;
-    const ok = spawnTarget(!correctUp && Math.random() < 0.5);
-    state.spawnTimer = ok ? rand(0.35, 0.7) * clamp(1 - 0.05 * (state.level - 1), 0.7, 1) : 0.2;
-  }
-
-  function addHint(m, text, color, life) {
-    const c = holeCentre(m.hole);
+  function addHint(hole, text, color, life) {
+    const c = holeCentre(hole);
     hints.push({ x: c.x, y: c.y - grid.d.total - 8, text, color, t: 0, life });
     if (hints.length > 3) hints.shift();
-  }
-
-  function onCorrectEscaped(m) {
-    combo.miss();
-    state.stats.missed++;
-    addHint(m, `Den var riktig: ${m.explain}`, GREEN, T_HINT_MISSED);
-  }
-
-  function hitMoleT(m) {
-    const c = holeCentre(m.hole), d = grid.d;
-    const top = c.y - d.total * 0.6;
-    m.tHit = 0; m.phase = 'hit';
-    if (m.correct) {
-      m.hit = 'ok';
-      const mult = combo.hit();
-      const pts = scoreFor({ base: 100, speedBonus: 1 - m.t / 4, multiplier: mult });
-      state.score += pts;
-      state.stats.correct++;
-      state.hits++; state.targetHits++;
-      play('good');
-      particles.burst(c.x, top, [GOLD, GREEN, '#ffffff', '#ff8fc0'], 30, { speed: 340, size: 8, shape: 'star', life: 1 });
-      popups.add(c.x, top - 14, `+${pts}`, GREEN, { size: 34 + Math.round(6 * d.k) });
-      if (mult > 1 && (combo.streak === 3 || combo.streak === 6 || combo.streak === 10)) {
-        popups.add(c.x, top - 52, `Kombo ×${mult}!`, '#ffb347', { size: 28, life: 1.4 });
-      }
-      const lvl = 1 + Math.floor(state.hits / T_RAMP_EVERY);
-      if (lvl > state.level) { state.level = lvl; play('levelup'); }
-      if (state.hits >= targetRound) return finishRound(true);
-      if (state.targetHits >= T_CHANGE_AFTER) changeTarget();
-    } else {
-      m.hit = 'bad';
-      play('bad');
-      loseHeart();
-      combo.miss();
-      state.stats.wrong++;
-      particles.burst(c.x, top, ['#ff9aa5', '#ffffff'], 12, { speed: 200, size: 6, shape: 'circle', life: 0.7 });
-      addHint(m, m.explain, RED, T_HINT_WRONG);
-      if (state.lives <= 0) finishRound(false);
-    }
-  }
-
-  function changeTarget() {
-    state.target = targetSource.newTarget().target;
-    state.targetHits = 0;
-    state.bannerText = `Nytt tall: ${state.target}!`;
-    state.switchT = T_SWITCH_T;
-    state.phase = 'switch';
-    play('levelup');
-    for (const m of moles) {                    // unhit moles just duck: no penalty
-      if (m.phase !== 'hit') { m.phase = 'sink'; m.fastSink = true; }
-    }
   }
 
   function updateMoles(dt) {
@@ -447,7 +358,7 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
       } else if (m.phase === 'up') {
         if ((m.timer -= dt) <= 0) {
           m.phase = 'sink';
-          if (m.correct && state.phase === 'play') { if (T) onCorrectEscaped(m); else onCorrectMissedOnce(); }
+          if (m.correct && state.phase === 'play') onCorrectMissedOnce();
         }
       } else if (m.phase === 'hit') {
         m.tHit += dt;
@@ -464,7 +375,8 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
   }
 
   // --------------------------------------------------------------- game events
-  const loseHeart = () => { state.lives = Math.max(0, state.lives - 1); };
+  const loseHeart = () => { if (record) state.lives = Math.max(0, state.lives - 1); };
+  const heartsOut = () => record && state.lives <= 0;
 
   function startReveal(kind, text) {
     state.phase = 'reveal';
@@ -472,70 +384,88 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     sinkAll();
   }
 
+  /** The correct mole ducked unhit MISS_LIMIT times: the question is over (a heart in record mode). */
   function onCorrectMissedOnce() {
     if (++state.missCount < MISS_LIMIT) return;
+    const q = state.q;
+    const r = state.answered ? null : mission.answer(q, '', Math.round(state.qTime * 1000));
     play('bad');
     loseHeart();
     combo.miss();
     state.stats.missed++;
-    startReveal(state.lives <= 0 ? 'dead' : 'missed', state.q.explain);
+    startReveal(heartsOut() ? 'dead' : 'missed', (r && r.explain) || q.explain);
   }
 
-  function hitMole(m) {
-    const c = holeCentre(m.hole), d = grid.d;
-    const top = c.y - d.total * 0.6;
-    m.tHit = 0;
-    if (m.correct) {
-      m.hit = 'ok'; m.phase = 'hit';
+  /**
+   * A tap on answer `label`. `m` = the mole that carried it (null for debugAnswer without a visible mole),
+   * `hole` = where effects are drawn. Every tap goes to mission.answer(); `correct` comes from its result
+   * (a retry after a first wrong tap also counts as correct when the label is the answer, in case the
+   * mission only reports the first answer).
+   */
+  function answerTap(label, m, hole) {
+    const q = state.q, retry = state.answered;
+    const r = mission.answer(q, label, Math.round(state.qTime * 1000));
+    const ok = !!r.correct || (retry && label === q.a);
+    const explain = r.explain || q.explain;
+    state.answered = true;
+    const c = holeCentre(hole), d = grid.d, top = c.y - d.total * 0.6;
+    if (m) { m.tHit = 0; m.phase = 'hit'; m.hit = ok ? 'ok' : 'bad'; }
+    if (ok) {
       const mult = combo.hit();
       const pts = scoreFor({ base: 100, speedBonus: 1 - state.qTime / SPEED_BONUS_WINDOW, multiplier: mult });
       state.score += pts;
       state.stats.correct++;
-      if (!state.qWrong) state.stats.firstTry++;
       play('good');
       particles.burst(c.x, top, [GOLD, GREEN, '#ffffff', '#ff8fc0'], 30, { speed: 340, size: 8, shape: 'star', life: 1 });
       popups.add(c.x, top - 14, `+${pts}`, GREEN, { size: 34 + Math.round(6 * d.k) });
       if (mult > 1 && (combo.streak === 3 || combo.streak === 6 || combo.streak === 10)) {
         popups.add(c.x, top - 52, `Kombo ×${mult}!`, '#ffb347', { size: 28, life: 1.4 });
       }
-      startReveal('correct', state.q.explain);
+      startReveal('correct', explain);
     } else {
-      m.hit = 'bad'; m.phase = 'hit';
       play('bad');
       loseHeart();
       combo.miss();
       state.stats.wrong++;
       state.qWrong = true;
       particles.burst(c.x, top, ['#ff9aa5', '#ffffff'], 12, { speed: 200, size: 6, shape: 'circle', life: 0.7 });
-      if (state.lives <= 0) startReveal('dead', state.q.explain);
+      addHint(hole, explain, '#ffb347', 2.0);       // soft: show the right answer, the question goes on
+      if (heartsOut()) startReveal('dead', explain);
     }
+    return r;
   }
 
   function afterReveal() {
-    if (state.lives <= 0) return finishRound(false);
-    if (state.stats.questions >= roundLength) return finishRound(true);
+    if (heartsOut() || mission.isDone() || mission.isCapped()) return finishRound();
     presentQuestion();
   }
 
-  function finishRound(completed) {
-    state.completed = completed;
+  function finishRound() {
+    const done = mission.isDone(), capped = mission.isCapped();
+    state.completed = done;
     state.phase = 'end';
     sinkAll();
-    play(completed ? 'win' : 'gameover');
-    const bt = T ? T_END_BANNER : END_BANNER;
-    state.endBanner = completed
-      ? { text: 'Bra jobbet!', sub: `${state.score} poeng`, t: bt }
-      : { text: 'Spillet er slutt', sub: `${state.score} poeng`, t: bt };
+    const score = `${state.score} poeng`;
+    if (done) {
+      play('win');
+      state.endBanner = { text: record ? 'Bra jobbet! 💎' : 'Oppdrag klart! 💎', sub: score, t: END_BANNER, good: true };
+    } else if (capped) {
+      play('levelup');
+      state.endBanner = { text: 'Bra jobba! Vi tar resten neste gang 💪', sub: score, t: END_BANNER, good: true };
+    } else {
+      play('gameover');
+      state.endBanner = { text: 'Spillet er slutt', sub: score, t: END_BANNER, good: false };
+    }
   }
 
   function callOnEnd() {
     if (ended || stopped) return;
     ended = true;
-    const s = state.stats;
+    const p = mission.progress();
     onEnd && onEnd({
-      score: state.score, questions: T ? targetRound : s.questions, correct: s.correct,
-      firstTry: T ? Math.max(0, s.correct - s.wrong) : s.firstTry,
-      wrong: s.wrong, missed: s.missed, completed: state.completed, bestCombo: combo.best,
+      completed: !!mission.isDone(), capped: !!mission.isCapped(),
+      correct: p.correct, wrong: p.wrong, asked: p.asked,
+      score: state.score, bestCombo: combo.best, ms: Math.round(state.playMs),
     });
   }
 
@@ -544,14 +474,9 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
   function whackAt(hole, x, y) {
     hammers.push({ x, y, age: 0 });
     if (hammers.length > 3) hammers.shift();
-    if (state.phase !== 'play' || hole < 0) return;
-    if (T) {
-      const mt = moles.find((mm) => mm.hole === hole && isUp(mm) && mm.up > 0.35);
-      if (mt) hitMoleT(mt);
-      return;
-    }     // empty hole / between holes: no penalty
+    if (state.phase !== 'play' || hole < 0) return;     // empty hole / between holes: no penalty
     const m = moles.find((mm) => mm.hole === hole && isUp(mm) && mm.up > 0.35);
-    if (m) hitMole(m);
+    if (m) answerTap(m.label, m, hole);
   }
 
   function onPointerDown(e) {
@@ -601,17 +526,15 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     if (state.levelBanner && (state.levelBanner.t -= dt) <= 0) state.levelBanner = null;
     for (const h of hints) h.t += dt;
     hints = hints.filter((h) => h.t < h.life);
+    state.shownProgress += (mission.progress().correct - state.shownProgress) * Math.min(1, dt * 6);
     if (gate.mode) return;            // frozen behind the rotate hint / intro
+    state.playMs += dt * 1000;
     if (state.phase === 'play') {
       state.qTime += dt;
-      if (T) updateSpawningT(dt); else updateSpawning(dt);
+      updateSpawning(dt);
     }
     updateMoles(dt);
-    if (state.phase === 'switch') {
-      if ((state.switchT -= dt) <= 0) {
-        moles = []; state.phase = 'play'; state.spawnTimer = 0.3; state.sinceCorrect = 0;
-      }
-    } else if (state.phase === 'reveal') {
+    if (state.phase === 'reveal') {
       if ((state.reveal.timer -= dt) <= 0) afterReveal();
     } else if (state.phase === 'end') {
       if ((state.endBanner.t -= dt) <= 0) callOnEnd();
@@ -644,11 +567,7 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     for (let i = 0; i < grid.cols * grid.rows; i++) {
       const c = holeCentre(i);
       const m = moles.find((mm) => mm.hole === i);
-      let font = grid.font;
-      if (T && m) {
-        font = fitFont(ctx, m.label, d.fontMax, Math.min(d.fontMax, stage.minFont), d.signMaxW - 20);
-      }
-      drawHoleAndMole(ctx, stage, d, c.x, c.y, m && { ...m, font });
+      drawHoleAndMole(ctx, stage, d, c.x, c.y, m && { ...m, font: grid.font });
       if (showNo && inv[i] != null) {          // small key badge in the dirt, only once keys were used
         ctx.fillStyle = 'rgba(40,20,8,0.8)';
         ctx.beginPath(); ctx.arc(c.x, c.y + d.ry + 2, 10, 0, Math.PI * 2); ctx.fill();
@@ -681,21 +600,21 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     ctx.save();
     ctx.globalAlpha = clamp((h.life - h.t) * 4, 0, 1);
     ctx.font = `bold ${size}px ${FONT}`;
-    const w = ctx.measureText(h.text).width + 22, bh = size + 14;
+    const w = Math.min(stage.W - 16, ctx.measureText(h.text).width + 22), bh = size + 14;
     const x = clamp(h.x, w / 2 + 4, stage.W - w / 2 - 4);
     const y = Math.max(stage.hudH + bh / 2 + 4, h.y - bh / 2 - h.t * 6);
     roundRect(ctx, x - w / 2, y - bh / 2, w, bh, 12);
     ctx.fillStyle = 'rgba(6,8,32,0.93)'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = h.color; ctx.stroke();
     ctx.fillStyle = h.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(h.text, x, y + 1);
+    ctx.fillText(h.text, x, y + 1, w - 10);
     ctx.restore();
   }
 
   function drawOverlays() {
-    const ctx = stage.ctx, { W, H } = stage;
+    const ctx = stage.ctx, { H } = stage;
     const mid = H / 2 + 20;
-    if (!T && state.phase === 'reveal') {
+    if (state.phase === 'reveal') {
       const r = state.reveal;
       if (r.kind === 'correct') {
         if (r.timer < REVEAL_OK - 0.35) drawPanel(ctx, stage, [{ text: r.text, size: 56, color: GREEN }], mid);
@@ -706,12 +625,11 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
         ], mid);
       }
     }
-    if (state.phase === 'switch') drawTargetBanner(ctx, stage, state.bannerText, Math.min(1, state.switchT / 0.6));
     if (state.levelBanner) drawBanner(ctx, stage, state.levelBanner.text, GOLD, state.levelBanner.t / LEVEL_BANNER);
     if (state.phase === 'end') {
       const b = state.endBanner;
       drawPanel(ctx, stage, [
-        { text: b.text, size: 60, color: state.completed ? GREEN : RED },
+        { text: b.text, size: 60, color: b.good ? GREEN : RED },
         { text: b.sub, size: 30, color: GOLD },
       ], H / 2);
     }
@@ -724,17 +642,8 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     const holeY = cy + cellH / 2 - d.ry - 4;
     ctx.fillStyle = GRASS_BOTTOM;
     roundRect(ctx, cx - cellW * 0.62, cy - cellH * 0.62, cellW * 1.24, cellH * 1.3, 24); ctx.fill();
-    const label = T ? '6 · 7' : '42';
+    const label = '42';
     const font = fitLabelFont(ctx, stage, [label], d.fontMax, d.signMaxW - 24);
-    if (T) {                                    // little target badge: "find everything that equals 42"
-      const r = size * 0.2, bx = cx - cellW * 0.5, by = cy - cellH * 0.42;
-      ctx.save();
-      ctx.fillStyle = '#141a63'; ctx.strokeStyle = '#35e0ff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      fitFont(ctx, '42', r * 1.1, 12, r * 1.6); ctx.fillText('42', bx, by + 1);
-      ctx.restore();
-    }
     drawHoleAndMole(ctx, stage, d, cx, holeY, {
       label, up: 1, t, seed: 1, font, hit: popped > 0 ? 'ok' : null, tHit: popped * 0.12,
     });
@@ -745,24 +654,19 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     stage.begin('#1f7a3a');
     drawBackground();
     const q = state.q;
-    if (T && state.ready) {
+    if (q) {
       drawBoard();
-      drawTargetHud(ctx, stage, {
-        prompt: targetSource.prompt, target: state.target, lives: state.lives, maxLives: LIVES,
-        score: state.score, hits: state.hits, goal: targetRound, combo,
-      });
-      drawOverlays();
-    } else if (q) {
-      drawBoard();
-      drawHud(ctx, stage, {
-        prompt: q.prompt, question: q.q, lives: state.lives, maxLives: LIVES, score: state.score,
-        progress: { n: state.stats.questions, total: roundLength }, combo,
+      const hud = {
+        prompt: q.prompt, question: q.q, score: state.score, combo,
+        progress: { correct: state.shownProgress, goal: Math.max(1, mission.goal || 1) },
         theme: { bg: 'rgba(24,52,28,0.88)', line: '#ffd34d' },
-      });
+      };
+      if (record) { hud.lives = state.lives; hud.maxLives = LIVES; }
+      drawMissionHud(ctx, stage, hud);
       drawOverlays();
     }
     gate.draw(ctx, state.t || performance.now() / 1000, {
-      goal: T ? 'Slå alle som blir tallet!' : 'Slå muldvarpen med riktig svar!', demo: introDemo,
+      goal: 'Slå muldvarpen med riktig svar!', demo: introDemo,
       keyHint: 'Klikk – eller trykk tallet', bg: 'rgba(8,30,14,0.97)',
     });
     stage.end();
@@ -780,27 +684,45 @@ export function start(canvas, { source, targetSource = null, targetRound = 10, s
     loop.stop();
     stage.destroy();
   }
+
+  /**
+   * Test hook: answer the current question correctly/wrongly through the normal code path (skips the
+   * intro, pause and a running reveal first). Returns mission.answer()'s result, or null if the game
+   * has ended / nothing could be answered.
+   */
+  function debugAnswer(correct = true) {
+    if (stopped || state.phase === 'end') return null;
+    for (let i = 0; i < 3 && gate.mode; i++) gate.keyDown({ key: ' ' });
+    if (loop.paused) resume();
+    if (state.phase === 'reveal') { afterReveal(); if (state.phase !== 'play') return null; }
+    if (state.phase !== 'play') return null;
+    const q = state.q;
+    const label = correct ? q.a : (q.options.find((o) => o !== q.a) ?? '?');
+    const m = moles.find((mm) => mm.label === label && isUp(mm)) || null;
+    return answerTap(label, m, m ? m.hole : 0);
+  }
+
   /** Read-only snapshot for tests/debugging (no effect on the game). Coordinates are client px. */
   function inspect() {
     const r = canvas.getBoundingClientRect();
     const toClient = (p) => ({ x: r.left + stage.offX + p.x * stage.scale, y: r.top + stage.offY + p.y * stage.scale });
     const d = grid.d;
     return {
-      phase: state.phase, gate: gate.mode, paused: loop.paused, score: state.score, lives: state.lives,
-      level: state.level, stats: { ...state.stats }, q: state.q,
-      target: state.target, hits: state.hits, targetHits: state.targetHits, grid: { cols: grid.cols, rows: grid.rows },
+      mode, speed, phase: state.phase, gate: gate.mode, paused: loop.paused, score: state.score, lives: state.lives,
+      level: state.level, stats: { ...state.stats }, q: state.q, progress: mission.progress(),
+      grid: { cols: grid.cols, rows: grid.rows },
       combo: { streak: combo.streak, multiplier: combo.multiplier, best: combo.best },
       holes: Array.from({ length: grid.cols * grid.rows }, (_, i) => {
         const c = holeCentre(i);
         return { i, ...toClient({ x: c.x, y: c.y - d.total * 0.3 }), key: Object.keys(keyMap).find((k) => keyMap[k] === i) };
       }),
-      moles: moles.map((m) => ({ hole: m.hole, label: m.label, value: m.value, correct: m.correct, phase: m.phase, up: m.up })),
+      moles: moles.map((m) => ({ hole: m.hole, label: m.label, correct: m.correct, phase: m.phase, up: m.up })),
     };
   }
 
   // -------------------------------------------------------------------- setup
-  if (T) startTargetRound(); else presentQuestion();
+  presentQuestion();
   gate.refresh();
   loop.start();
-  return { stop, pause, resume, inspect };
+  return { stop, pause, resume, inspect, debugAnswer };
 }

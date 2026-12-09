@@ -1,12 +1,13 @@
 # Skolespill
 
-An arcade of small learning games for Norwegian primary school kids (1.–7. trinn).
+An adventure map of small learning games (matte first) for Norwegian primary school kids (1.–7. trinn): earn gems per
+station, open chests, daily missions with spaced repetition.
 It is a static, offline-capable PWA: plain JavaScript ES modules, no build step, no
 dependencies, no external fonts or CDNs. The UI is in Norwegian bokmål. Hosted at
 <https://jorgenbraseth.github.io/skolespill/> (GitHub Pages; planned move to
 <https://skolespill.braseth.family>).
 
-Games and problem sets are decoupled: every game works with every problem set.
+Arcade game shells work with all content.
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full interfaces.
 
 ## Local development
@@ -20,35 +21,25 @@ The app is base-path agnostic: it works at a domain root and under a sub-path (e
 `/skolespill/`). **All paths must stay relative** (HTML/manifest/CSS use relative URLs; JS
 resolves against `import.meta.url`; `sw.js` derives its base from its registration scope). Service workers only work on `localhost` or HTTPS, not `file://`.
 
-When any shell file changes (HTML, CSS, JS, icons, manifest), bump `CACHE_VERSION` in
-`sw.js` so installed copies pick up the update, and add new shell files to its
-precache list.
+When any precached file changes (HTML, CSS, JS, content, icons, manifest), bump `CACHE_VERSION` in
+`sw.js` so installed copies pick up the update; new files must be in its `PRECACHE` list (`node tools/sw-files.mjs`).
 
-## Adding a problem set
+## Content and games
 
-1. Create `sets/<subject>/<id>.json`, either with `items` (question/answer pairs) or a
-   `generator` (`add`, `subtract`, `multiply`, `divide`):
+- Content is an adventure map per trinn: `content/index.json` lists regions, `content/matte/trinn-N.json` holds
+  branches/stations (generator specs, see `docs/PLAN-v2-tech.md` section 1 and `js/content/generators.js`).
+  Adding a region file means adding it to `content/index.json` and regenerating the precache list
+  (`node tools/sw-files.mjs`, paste into `sw.js`, bump `CACHE_VERSION`).
+- Games live in `js/games/<id>.js` (contract: `docs/ARCHITECTURE.md`); register them in `js/games/index.js` and
+  teach `chooseGame` when to use them. The app overlays pause/quit in the top-right corner (keep ~120x64 px free).
 
-   ```json
-   { "id": "engelsk-verb-fortid", "title": "Uregelrette verb – fortid", "subject": "engelsk",
-     "grades": [5, 6, 7], "prompt": "Hva er fortid av",
-     "items": [ { "q": "go", "a": "went", "wrong": ["goed", "gone"] } ] }
-   ```
-2. Register it in `sets/index.json` (`id`, `file` relative to `sets/`, `title`,
-   `subject`, `grades`). New subjects go in the `subjects` map.
+## Tests
 
-Keep answers short (12 characters or fewer). Full format: `docs/ARCHITECTURE.md`, sections 1–2.
-
-## Adding a game
-
-1. Create `js/games/<id>.js` exporting `meta` (`id`, `name`, `emoji`, `description`) and
-   `start(canvas, { source, sound, roundLength, onEnd })` returning `{ stop, pause, resume }`
-   (contract: `docs/ARCHITECTURE.md`, section 3).
-2. Add it to the `games` array in `js/games/index.js`.
-3. Add the file to the precache list in `sw.js` and bump `CACHE_VERSION`.
-
-The app draws a pause and a quit button in the top-right corner of the play screen, so keep
-that corner (about 120 x 64 px) free of HUD elements.
+```sh
+/opt/node22/bin/node --test tests/*.test.mjs   # unit tests (node --test tests/ does not work in node 22)
+python3 tests/e2e/smoke.py                     # playwright end-to-end at 1024x768, 568x320, 768x1024
+```
+Screenshots go to `/tmp/e2e/` (`--shots DIR` to change).
 
 ## Deploying (GitHub Pages)
 
@@ -72,6 +63,6 @@ CSP lives in a `<meta>` tag in `index.html`.
 
 ## Offline
 
-The service worker precaches the app shell. Problem sets can be downloaded per set (or all at
-once) from the "Velg oppgaver" screen and are stored in the `skolespill-sets` cache.
-Profiles and progress live in `localStorage` (keys prefixed `skolespill.`).
+The service worker precaches the whole app (shell, all JS, all content) in `skolespill-shell-<version>`; nothing needs
+downloading. Profiles and progress live in `localStorage` (prefix `skolespill2.`), exportable to a `.json` file from the
+adult-locked settings screen.

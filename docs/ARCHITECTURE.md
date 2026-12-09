@@ -1,188 +1,85 @@
-# Skolespill – Architecture (v1)
+# Skolespill – Architecture (v2)
 
-Static PWA, plain ES modules, no build step. Served from repo root on GitHub Pages (`main` branch, `/`), currently at a sub-path (`/skolespill/`), later at a domain root. **All paths must be relative / base-path agnostic** (JS: `new URL('../sets/x', import.meta.url)`; sw.js: base from `self.registration.scope`).
+Static PWA, plain ES modules, no build step, no dependencies. Served from the repo root on GitHub Pages
+(sub-path `/skolespill/` now, domain root later). **All paths are relative** (JS: `new URL(..., import.meta.url)`;
+`sw.js`: base from `self.registration.scope`). The full spec and rationale: `docs/PLAN-v2-tech.md` (tech),
+`docs/PLAN-laeringsmotor.md` (product, Norwegian).
 
 ```
-index.html              app shell (all screens as <section>s)
-manifest.webmanifest    PWA manifest
-sw.js                   service worker (scope = its own directory)
-(CNAME)  .nojekyll      GitHub Pages custom domain (re-add when moving) / disable Jekyll
-icons/icon.svg          app icon
-css/style.css
-js/app.js               screens, routing, wiring (entry point, type=module)
-js/storage.js           profiles + progress (localStorage)
-js/offline.js           download/remove problem sets for offline, online status
-js/sound.js             tiny WebAudio sfx + mute
-js/questions.js         problem set -> question source (incl. math generators)
-js/games/index.js       game registry
-js/games/kit.js         shared helpers for tap games
-js/games/whack.js       Slå-en-fakta
-js/games/balloons.js    Ballong-pop
-sets/index.json         catalogue of problem sets
-sets/<subject>/<id>.json
+index.html, css/style.css, manifest.webmanifest, sw.js, icons/
+content/index.json            subjects + region list
+content/matte/trinn-N.json    one region (= one trinn) of the adventure map
+js/content/generators.js      gen specs -> ordered fact lists (pure)
+js/content/loader.js          loadContent() -> { index, regions, stations, facts }
+js/engine/leitner.js          per-fact spaced repetition (pure)
+js/engine/answer.js           answer normalisation, option building
+js/engine/progress.js         unlock rules, gems, chests, daily suggestions, applyMissionResult (pure)
+js/engine/mission.js          createMission(): the question source games consume (pure)
+js/storage.js                 profiles + learner state (localStorage "skolespill2."), export/import/merge
+js/map/{layout,render,mapView}.js + map.css   adventure map component
+js/games/{kit,visuals,keypad}.js              shared canvas helpers
+js/games/{whack,balloons,calm,rocket}.js      the games
+js/games/index.js             registry `games` + chooseGame() (which game runs a mission)
+js/sound.js                   tiny WebAudio sfx + mute
+js/app.js                     screens, routing, wiring
+tools/sw-files.mjs            prints/validates the service-worker precache list
+tests/*.test.mjs              node unit tests; tests/e2e/smoke.py playwright end-to-end
 ```
 
-## 1. Problem sets
+## Data flow
 
-`sets/index.json`:
-```json
-{
-  "version": 1,
-  "subjects": {
-    "matte":       { "name": "Matte",        "emoji": "🔢" },
-    "norsk":       { "name": "Norsk",        "emoji": "📖" },
-    "engelsk":     { "name": "Engelsk",      "emoji": "🇬🇧" },
-    "samfunnsfag": { "name": "Samfunnsfag",  "emoji": "🌍" }
-  },
-  "sets": [
-    { "id": "matte-gange-6-9", "file": "matte/gange-6-9.json",
-      "title": "Gangetabellen 6–9", "subject": "matte", "grades": [4, 5] }
-  ]
-}
-```
-`file` is relative to `sets/`. `grades` = list of trinn (1–7) the set suits.
+1. `app.js` loads content (`loadContent`), profile (`storage`), learner state (`storage.loadState`).
+2. The map (`createMapView`) shows regions/stations from `progress.*Status(state, content, ...)`. Tapping a level
+   calls `onStartMission({ sid, level, gameId, replay })`.
+3. `startMission` → `createMission({content,state,sid,level,kind})` → `chooseGame(...)` → `games[id].start(canvas,
+   { mission, sound, mode, onEnd })`. `kind` is `gem` (earn a gem), `refresh` (due facts) or `record`
+   (replaying an earned level, `mode: 'record'`).
+4. When the game ends (or the child quits midway) the app calls `applyMissionResult(state, mission,
+   { ...result, gameId }, now)`, saves the state, and shows the result screen (gem fly-in, capped message, daily
+   goal, new chests).
 
-A set file has the same `id`, `title`, `subject`, `grades`, an optional `prompt`
-(shown above every question, e.g. "Hva heter dette på engelsk?") and **either**
-`generator` **or** `items`:
-
-```json
-{ "id": "matte-gange-6-9", "title": "Gangetabellen 6–9", "subject": "matte",
-  "grades": [4,5], "prompt": "Regn ut",
-  "generator": { "type": "multiply", "a": [6, 9], "b": [1, 10] } }
-```
-Generator types (ranges inclusive `[min,max]`):
-- `add`      `{a, b, maxResult?}`        q: `"7 + 5"`  a: `"12"`
-- `subtract` `{a, b}` (ensure result ≥ 0) q: `"12 − 5"` a: `"7"`
-- `multiply` `{a, b}`                    q: `"6 · 7"`  a: `"42"`
-- `divide`   `{divisor, quotient}`       q: `"42 : 6"` a: `"7"`
-(Norwegian notation: `·` for multiplication, `:` for division, `−` minus sign.)
-
-```json
-{ "id": "engelsk-verb-fortid", "title": "Uregelrette verb – fortid", "subject": "engelsk",
-  "grades": [5,6,7], "prompt": "Hva er fortid av",
-  "items": [ { "q": "go", "a": "went", "wrong": ["goed", "gone"] } ] }
-```
-Item fields: `q` (question text), `a` (correct answer), optional `wrong` (hand-picked
-plausible wrong answers, used first), optional `prompt` (overrides set prompt).
-Keep answers short (≤ 12 chars) – they're drawn on small sprites.
-
-## 2. Question source (`js/questions.js`)
+## Game contract (v2)
 
 ```js
-export function createQuestionSource(set, { options = 4 } = {})
-// returns { next(): Question }
-// Question = { prompt: string|null, q: string, a: string,
-//              options: string[]   // length === options (or fewer if impossible), shuffled, includes a, all unique
-//              explain: string }   // e.g. "6 · 7 = 42" (generator) or "go → went" (items)
+export const meta = { id, name, emoji, description, inputs: ['choice'] | ['type'] | [...], long: bool };
+export function start(canvas, { mission, sound, mode: 'mission'|'record', onEnd })
+  // -> { stop(), pause(), resume(), debugAnswer(correct) }
+// onEnd({ completed, capped, correct, wrong, asked, score, bestCombo, ms }) exactly once
 ```
-- Items: iterate a shuffled deck, reshuffle when empty, never same q twice in a row.
-- Distractors for items: `wrong` first (shuffled), then answers of other items in the set.
-- Distractors for numbers: plausible near-misses (±1, ±2, ±10, swapped digits,
-  neighbouring table facts like a·(b±1)), non-negative, unique, ≠ answer;
-  fallback random nearby numbers.
-- Generators avoid repeating any of the last 5 questions.
+Mission mode has no hearts/game over; record mode keeps three hearts. Each game shows its own intro gate (first tap
+starts). The app overlays pause/quit buttons in the top-right corner (keep ~120×64 px free). Sound names: `click`,
+`shoot`, `good`, `bad`, `levelup`, `gameover`, `win`. See `js/engine/mission.js` for the mission object.
 
-### Target mode (`createTargetSource`)
+Which game runs (`chooseGame`): L1 → calm; L2 → child's pick of whack/balloons (calm for long text tasks); L3 → rocket
+for typed numeric answers, the pick for choice answers, calm for long text or stations with choice facts; refresh →
+calm if a due fact is long else the pick; record → same rule as its level. Arcade shells (whack, balloons, rocket,
+calm) work with all content; subject-specific games declare supported item types via `meta.inputs` / `meta.long`.
 
-```js
-export function createTargetSource(set, { correctRatio = 0.4 } = {})
-// null for item sets; for generator sets:
-// { kind: 'target', prompt: 'Finn alle som blir',
-//   newTarget() -> { target: string },      // picks a target; also called implicitly by first next()
-//   next() -> { label, value, correct, explain },   // label "3 · 4", value "12", explain "3 · 4 = 12"
-//   remainingDistinct() -> number,          // distinct correct puzzles not yet shown for this target
-//   setActive(labels: string[]) }           // labels on screen now; next() never returns one of them
-```
-- All puzzles of the generator's ranges are enumerated (same notation as createQuestionSource,
-  `maxResult` respected, subtraction never negative, divisions exact) and grouped by answer.
-- Targets have >= 3 distinct puzzles (non-trivial ones preferred; results 0/1 and ×0/×1/+0/:1
-  puzzles are avoided when alternatives exist); never the same target twice in a row.
-- ~`correctRatio` of `next()` calls return a correct puzzle (answer == current target; each correct
-  puzzle is shown once before any repeats). The rest are near-misses (answer within a few of the
-  target, neighbouring table facts), never answer == target.
-- `createQuestionSource` is unchanged and is still created alongside.
+## Screens (`js/app.js`, Norwegian UI)
 
-## 3. Game module contract (`js/games/*.js`)
+`loading`, `profiles` (Hvem spiller?, badge "bare på denne enheten", import), `map` (top bar: player, daily lights,
+"🗓️ N dager denne uka", ⚙️, 🔊; daily suggestion chips; iOS "add to Home Screen" hint), `play`, `result`, `settings`
+(behind an adult lock: hold 2 s + "12 · 13"; daily 1–5, trinn 1–7, edit player, export/import `.json`, "Vanskelige
+nå", delete). Routing uses the History API (`#kart`, `#spillere`, `#spill`, `#resultat`, `#innstillinger`); Back during
+play asks to quit. Quitting midway still stores facts and partial progress. With `?test=1`, `window.__skolespill`
+exposes `mission`, `gameId`, `screen`, `state`, `profile`, `map`, `content` and `answerCurrent(correct)`.
 
-```js
-export const meta = { id: 'whack', name: 'Slå-en-fakta', emoji: '🔨',
-                      description: 'Slå muldvarpen med riktig svar!' };
+## Storage (`js/storage.js`, prefix `skolespill2.`)
 
-export function start(canvas, {
-  source,        // question source from createQuestionSource()
-  sound,         // { play(name) }  names: 'shoot','good','bad','levelup','gameover','win'
-  roundLength,   // number of questions in a round (default 20)
-  onEnd,         // (result) => void, called exactly once
-  targetSource,  // optional, createTargetSource() (null for item sets): non-null => target mode
-  targetRound,   // correct hits per round in target mode (app passes 10)
-}) // returns { stop(), pause(), resume() }
+`profiles`, `currentProfile`, `state.<profileId>` (learner state: facts/Leitner, stations gems+partial, events, chests,
+records, settings `{daily, game}`, playerAt), `muted`, `pwaHintDismissed`. Old v1 `skolespill.` profiles are migrated
+once (progress dropped). Export/import is a JSON file; importing merges (`mergeStates`: commutative + idempotent).
 
-// result = { score, questions, correct, firstTry, wrong, missed, completed }
-//   questions = questions presented, correct = questions solved by hitting the right answer,
-//   firstTry = solved without any wrong hit, wrong = wrong hits, missed = questions lost
-//   by enemies reaching the bottom, completed = true if roundLength reached with lives left.
-```
-- The game owns the canvas: it must size it to its parent element (CSS pixels ×
-  devicePixelRatio), handle `resize`, and remove every listener/RAF in `stop()`.
-- Input: pointer/touch (tap targets) **and** keyboard (P/Esc pause). Must be playable
-  on a phone in landscape.
-- `js/games/index.js`: `export const games = [whack, balloons]` where each entry is the
-  module namespace (`import * as whack from './whack.js'`).
+## Offline (`sw.js`)
 
-Target mode (`targetSource != null`, supported by whack and balloons):
-the game shows one target number (HUD via `drawTargetHud`) and puzzles whose `correct` is true must
-be hit; the target changes after 5 correct hits or when `remainingDistinct() < 3`
-(`drawTargetBanner` "Nytt tall: 24!"). A wrong hit costs a heart, an escaped correct puzzle only
-resets the combo. The round ends at `targetRound` correct hits. Result in target mode:
-`questions = targetRound`, `correct` = correct hits, `wrong` = wrong hits, `missed` = escaped correct
-puzzles, `firstTry = max(0, correct − wrong)`, `completed` = targetRound hits reached with hearts left,
-plus `bestCombo`. The star formula below is unchanged. See `docs/PLAN-target-mode.md`.
+Everything is precached (shell, all `js/**`, `content/index.json`, every region file) into
+`skolespill-shell-<CACHE_VERSION>`; fetches are stale-while-revalidate; old shell caches and the v1 `skolespill-sets`
+cache are deleted on activate. The list is explicit in `sw.js` (`PRECACHE`); `node tools/sw-files.mjs` prints the
+expected list, `--check` validates it, and `tests/sw.test.mjs` fails when a file is missing. Bump `CACHE_VERSION` on
+every change to precached files.
 
-Stars are computed by the app, not the game:
-`completed && firstTry/questions ≥ 0.9 → 3`, `completed && ≥ 0.7 → 2`, `completed → 1`, else 0.
+## Tests
 
-## 4. Storage (`js/storage.js`, localStorage, prefix `skolespill.`)
-
-- `skolespill.profiles` → `[{ id, name, avatar, grade }]` (avatar = emoji, grade 1–7)
-- `skolespill.currentProfile` → id
-- `skolespill.progress.<profileId>` → `{ "<gameId>:<setId>": { best, stars, plays } }`
-- `skolespill.downloaded` → `[setId, ...]`
-- `skolespill.muted` → `"1"` | absent
-
-API: `getProfiles, saveProfile(p), deleteProfile(id), getCurrentProfile, setCurrentProfile(id),
-getProgress(pid), recordResult(pid, gameId, setId, {score, stars}) -> {newBest:boolean},
-getDownloaded, setDownloaded(ids), isMuted, setMuted(bool)`. All must tolerate
-localStorage being unavailable (fall back to in-memory).
-
-## 5. Offline (`sw.js`, `js/offline.js`)
-
-- `sw.js`: `CACHE_VERSION` constant. On install, precache the app shell (all files
-  above except set files) + `sets/index.json`. Cache `skolespill-shell-<v>` is
-  stale-while-revalidate; old shell caches deleted on activate.
-- Set files live in cache `skolespill-sets` (not versioned). Requests under `<base>/sets/` (except index.json):
-  network-first, falling back to cache. When a fetched set is already in the sets cache,
-  update the cached copy.
-- `offline.js`: `downloadSet(entry)`, `removeSet(entry)`, `downloadAll(entries)`,
-  `isAvailable(entry)` (online || downloaded), `onStatusChange(cb)`. Uses
-  `caches.open('skolespill-sets')` directly from the page, and mirrors the id list in storage.
-- `loadSet(entry)` lives in app.js: `fetch(new URL('../sets/' + entry.file, import.meta.url))` (the SW handles fallback).
-
-## 6. Screens (app.js) – UI in Norwegian
-
-1. **Hvem spiller?** – profile cards (avatar + name), "+ Ny spiller" (dialog: name,
-   avatar emoji grid, trinn 1–7). Edit (✏️) / delete in dialog.
-2. **Arkaden** – game cards from the registry (one for now, plus 2–3 greyed
-   "Kommer snart" placeholders for flavour).
-3. **Velg oppgaver** – subject tabs (Alle + subjects), set cards filtered to the
-   profile's trinn (checkbox "Vis alle trinn"). Card: subject emoji, title,
-   "3.–4. trinn", stars ★★☆, best score, offline toggle (⬇️ Last ned / ✅ Lagret).
-   "Last ned alle" button. Offline banner when `!navigator.onLine`; sets not
-   available offline are disabled.
-4. **Spill** – full-viewport canvas, small ✕ (quit → confirm) and ⏸ buttons overlaid.
-5. **Resultat** – stars earned (animated), score, "ny rekord!", correct/total,
-   buttons "Spill igjen", "Andre oppgaver", "Arkaden".
-
-Top bar: 🏠 (to arcade), title "Skolespill", current player avatar (tap → switch
-player), 🔊/🔇 toggle. Bright, chunky, arcade-flavoured look; big tap targets (≥ 48px);
-works from 360px wide phones to desktop.
+`/opt/node22/bin/node --test tests/*.test.mjs` (pure modules, content validation, storage merge, layout, sw list,
+game choice) and `python3 tests/e2e/smoke.py [ipad|phone|portrait] [--shots DIR]` (playwright; plays the whole loop at
+1024×768, 568×320 and 768×1024, fails on any console/page error).

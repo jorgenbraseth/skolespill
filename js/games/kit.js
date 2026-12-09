@@ -60,15 +60,17 @@
 //           top-left hearts + score + progress, centred prompt + question; the top-right is left free
 //           for the shell buttons. Also draws the combo badge (below the HUD, top-left) if given.
 //       drawComboBadge(ctx, stage, combo, x, y)             flame + ×N + progress bar (multiplier>1)
-//       drawTargetHud(ctx, stage, { prompt='Finn alle som blir', target, lives, maxLives=3, score,
-//                                   hits, goal, combo })
-//           HUD for target mode ("Finn tallet"): same band/hearts/score layout and free top-right
-//           as drawHud, but the target number is drawn huge in a glowing circle in the centre
-//           (small prompt above it, or left of it in the compact phone layout), with "hits/goal"
-//           next to the score and one little dot per hit (filled = done) under the hearts.
-//           Also draws the combo badge below the band. Band height is stage.hudH as usual.
-//       drawTargetBanner(ctx, stage, text, t)               "Nytt tall: 24!" - drawBanner in cyan,
-//                                                           t = remaining 0..1 (wraps drawBanner)
+//       drawMissionHud(ctx, stage, { prompt, question, progress:{correct,goal}, score, combo, gemColor,
+//                                    lives, maxLives=3, theme:{bg,line} })
+//           HUD for contract-v2 games (used by whack, balloons, calm, rocket). Same band (stage.hudH),
+//           centred prompt + question and free top-right (shell buttons) as drawHud, but the top-left
+//           shows a mission progress bar with a gem icon (`correct/goal`; `correct` may be fractional
+//           for smooth animation; gemColor = css colour of the gem, default blue) instead of hearts,
+//           then the score; the combo badge goes below the band. If `lives` is given (record mode)
+//           hearts are drawn too (bar moves down on tall HUDs; on the compact 58 px band the bar is
+//           replaced by a gem + "correct/goal" text next to the score). Omit `question` for no centre.
+//           Fits 568x320 phones (compact) and tablets. Returns nothing.
+//       drawGem(ctx, cx, cy, size, color='#3d8bff', sparkle=0)   vector gem (diamond), centred
 //       drawBanner(ctx, stage, text, color, t)              big pop-in text, t = remaining 0..1
 //       drawPanel(ctx, stage, lines:[{text,size,color}], cy, { border })   dark panel with text
 //       drawPauseOverlay(ctx, stage)
@@ -357,70 +359,101 @@ export function drawHud(ctx, stage, o = {}) {
   if (o.combo) drawComboBadge(ctx, stage, o.combo, padL, hudH + 6);
 }
 
-export function drawTargetHud(ctx, stage, o = {}) {
+/** Vector gem (diamond) centred on (cx, cy); `size` = width. sparkle 0..1 adds a white glint. */
+export function drawGem(ctx, cx, cy, size, color = '#3d8bff', sparkle = 0) {
+  const w = size, h = size * 0.86, x = cx - w / 2, y = cy - h / 2;
+  ctx.save();
+  const pt = (u, v) => [x + u * w, y + v * h];
+  const poly = (pts, fill) => {
+    ctx.beginPath();
+    pts.forEach(([u, v], i) => { const [px, py] = pt(u, v); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  };
+  poly([[0.18, 0], [0.82, 0], [1, 0.34], [0.5, 1], [0, 0.34]], color);                 // body
+  poly([[0.18, 0], [0.82, 0], [0.68, 0.34], [0.32, 0.34]], 'rgba(255,255,255,0.45)');  // crown
+  poly([[0, 0.34], [0.32, 0.34], [0.5, 1]], 'rgba(0,0,40,0.18)');                      // left facet
+  poly([[1, 0.34], [0.68, 0.34], [0.5, 1]], 'rgba(0,0,40,0.32)');                      // right facet
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, size * 0.07); ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  [[0.18, 0], [0.82, 0], [1, 0.34], [0.5, 1], [0, 0.34]].forEach(([u, v], i) => { const [px, py] = pt(u, v); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+  ctx.closePath(); ctx.stroke();
+  if (sparkle > 0) {
+    ctx.globalAlpha = sparkle; ctx.fillStyle = '#ffffff';
+    const [sx, sy] = pt(0.3, 0.15), r = size * 0.22 * sparkle;
+    ctx.beginPath(); ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.25, sy - r * 0.25); ctx.lineTo(sx + r, sy);
+    ctx.lineTo(sx + r * 0.25, sy + r * 0.25); ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.25, sy + r * 0.25);
+    ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.25, sy - r * 0.25); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawMissionHud(ctx, stage, o = {}) {
   const { W, compact, hudH } = stage;
   const padL = stage.safe.l;
-  const maxLives = o.maxLives || 3, lives = o.lives ?? maxLives;
-  const goal = o.goal || 10, hits = clamp(o.hits ?? 0, 0, goal);
-  const prompt = o.prompt || 'Finn alle som blir';
-  const accent = '#35e0ff';
-  ctx.fillStyle = 'rgba(8,10,40,0.85)';
+  const theme = o.theme || {};
+  const gemColor = o.gemColor || '#3d8bff';
+  const goal = Math.max(1, o.progress ? o.progress.goal : 1);
+  const have = clamp(o.progress ? o.progress.correct : 0, 0, goal);
+  const hasLives = o.lives != null;
+  ctx.fillStyle = theme.bg || 'rgba(8,10,40,0.85)';
   ctx.fillRect(0, 0, W, hudH);
-  ctx.fillStyle = '#3b4cff';
+  ctx.fillStyle = theme.line || '#3b4cff';
   ctx.fillRect(0, hudH - 2, W, 2);
-
-  // hearts + score + hits (top-left)
-  const hs = compact ? 28 : 36, hw = compact ? 23 : 30;
-  for (let i = 0; i < maxLives; i++) drawHeart(ctx, padL + i * hs, compact ? 6 : 11, hw, i < lives);
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const sy = compact ? 38 : 88;
+
+  const side = Math.max(compact ? 120 : 130, stage.shellBtn.w + 8);
+  const leftMax = Math.max(100, side - padL - 8);           // the left column must not reach the centred question
+  let barRowY, scoreY;
+  if (hasLives) {
+    const maxLives = o.maxLives || 3;
+    const hs = compact ? 28 : 36, hw = compact ? 23 : 30;
+    for (let i = 0; i < maxLives; i++) drawHeart(ctx, padL + i * hs, compact ? 6 : 8, hw, i < o.lives);
+    barRowY = compact ? -1 : 62; scoreY = compact ? 41 : 93;
+  } else {
+    barRowY = compact ? 15 : 28; scoreY = compact ? 42 : 76;
+  }
+  const gs = compact ? 22 : 30;
+  const text = `${Math.round(have + 1e-6 >= goal ? goal : Math.floor(have + 1e-6))}/${goal}`;
+  if (barRowY >= 0) {
+    drawGem(ctx, padL + gs / 2, barRowY, gs, gemColor);
+    const bx = padL + gs + 6, bh = compact ? 11 : 16;
+    ctx.font = `bold ${compact ? 13 : 16}px ${FONT}`;
+    const tw = ctx.measureText(text).width;
+    const bw = Math.max(36, leftMax - gs - 6 - tw - 8);
+    roundRect(ctx, bx, barRowY - bh / 2, bw, bh, bh / 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fill();
+    if (have > 0) {
+      const fw = Math.max(bh, bw * have / goal);
+      roundRect(ctx, bx, barRowY - bh / 2, fw, bh, bh / 2);
+      const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      g.addColorStop(0, gemColor); g.addColorStop(1, '#bfe4ff');
+      ctx.fillStyle = g; ctx.fill();
+    }
+    ctx.fillStyle = '#d6e0ff'; ctx.textAlign = 'left';
+    ctx.fillText(text, bx + bw + 6, barRowY + 1);
+  }
+  // score (and, when there is no bar row on the compact band, a gem + count next to it)
+  ctx.textAlign = 'left';
   ctx.fillStyle = GOLD;
   ctx.font = `bold ${compact ? 20 : 24}px ${FONT}`;
   const score = String(o.score ?? 0);
-  ctx.fillText(score, padL, sy);
-  const sw = ctx.measureText(score).width;
-  ctx.fillStyle = '#9fb0ff';
-  ctx.font = `bold ${compact ? 15 : 17}px ${FONT}`;
-  ctx.fillText(`${hits}/${goal}`, padL + sw + 12, sy + 1);
-  // progress dots
-  const dr = compact ? 3 : 4.5, gap = compact ? 9 : 13;
-  const dy = compact ? 51 : 64;
-  for (let i = 0; i < goal; i++) {
-    const dx = padL + dr + i * gap;
-    ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-    if (i < hits) { ctx.fillStyle = GREEN; ctx.fill(); }
-    else { ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fill(); }
+  ctx.fillText(score, padL, scoreY);
+  if (barRowY < 0) {
+    const sw = ctx.measureText(score).width, gx = padL + sw + 12;
+    drawGem(ctx, gx + 9, scoreY, 18, gemColor);
+    ctx.fillStyle = '#d6e0ff'; ctx.font = `bold 15px ${FONT}`;
+    ctx.fillText(text, gx + 22, scoreY + 1);
   }
-
-  // target badge (centre)
-  if (o.target != null) {
-    const text = String(o.target);
-    const r = compact ? 26 : 42;
-    const cx = W / 2, cy = compact ? 29 : 66;
-    ctx.save();
-    ctx.shadowColor = accent; ctx.shadowBlur = compact ? 14 : 24;
-    const g = ctx.createRadialGradient(cx, cy - r * 0.35, r * 0.1, cx, cy, r);
-    g.addColorStop(0, '#2b3dbd'); g.addColorStop(1, '#141a63');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = compact ? 3 : 4; ctx.strokeStyle = accent; ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    fitFont(ctx, text, compact ? 34 : 56, 18, r * 1.6);
-    ctx.fillText(text, cx, cy + 2);
-    // prompt: above the circle (tall HUD) or to its left (compact)
-    ctx.fillStyle = '#b9c4ff';
-    if (compact) {
-      const maxW = cx - r - 12 - (padL + 150);
-      fitFont(ctx, prompt, 14, 11, Math.max(60, maxW));
-      ctx.textAlign = 'right';
-      ctx.fillText(prompt, cx - r - 10, cy);
-    } else {
-      fitFont(ctx, prompt, 16, 12, W - 2 * Math.max(130, stage.shellBtn.w + 8));
-      ctx.textAlign = 'center';
-      ctx.fillText(prompt, cx, 12);
+  if (o.question != null) {
+    ctx.textAlign = 'center';
+    if (o.prompt) {
+      ctx.fillStyle = '#b9c4ff';
+      fitFont(ctx, o.prompt, compact ? 15 : 18, 12, W - 2 * side);
+      ctx.fillText(o.prompt, W / 2, compact ? 14 : 24);
     }
+    ctx.fillStyle = '#ffffff';
+    fitFont(ctx, o.question, compact ? 34 : 46, 22, W - 2 * side);
+    ctx.fillText(o.question, W / 2, compact ? 40 : 62);
   }
   if (o.combo) drawComboBadge(ctx, stage, o.combo, padL, hudH + 6);
 }
@@ -436,10 +469,6 @@ export function drawBanner(ctx, stage, text, color, t) {
   ctx.strokeText(text, W / 2, H * 0.42);
   ctx.fillText(text, W / 2, H * 0.42);
   ctx.restore();
-}
-
-export function drawTargetBanner(ctx, stage, text, t) {
-  drawBanner(ctx, stage, text, '#35e0ff', t);
 }
 
 export function drawPanel(ctx, stage, lines, cy, o = {}) {

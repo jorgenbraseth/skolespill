@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Test arcade (contract v2)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #result { position: fixed; left: 8px; bottom: 8px; right: 8px; z-index: 5; color: #9f9;
+            font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas></div>
+<pre id="result"></pre>
+<script type="module">
+// Dev page for the contract-v2 tap games (whack, balloons) with an inline fake Mission (spec 2.3).
+// URL params:
+//   game=whack|balloons   mode=mission|record   speed=calm|normal|fast
+//   kind=mul|cmp|dec      goal=N (default 5)    resume=N (already-correct count)   hint=1 (log only)
+// Exposes: window.__game (the handle incl. debugAnswer), window.__mission, window.__ends (onEnd results),
+//          window.__sounds (names played).
+const params = new URLSearchParams(location.search);
+const gameName = (params.get('game') || 'whack').replace(/[^a-z]/g, '');
+const mode = params.get('mode') === 'record' ? 'record' : 'mission';
+const speed = ['calm', 'normal', 'fast'].includes(params.get('speed')) ? params.get('speed') : 'normal';
+const kind = params.get('kind') || 'mul';
+const goal = Number(params.get('goal')) || 5;
+const game = await import(`../js/games/${gameName}.js`);
+document.title = `Test: ${game.meta.name} / ${mode} / ${speed} / ${kind}`;
+
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = (x) => String(x).replace('.', ',');
+
+function makeFact() {
+  if (kind === 'cmp') {
+    const a = ri(1, 20), b = Math.random() < 0.2 ? a : ri(1, 20);
+    const ans = a < b ? '<' : a > b ? '>' : '=';
+    return { id: `cmp:${a}:${b}`, prompt: 'Sett inn tegn', q: `${a}  ○  ${b}`, a: ans, options: ['<', '>', '='],
+             answerType: 'choice', explain: `${a} ${ans} ${b}` };
+  }
+  if (kind === 'dec') {
+    const a = ri(11, 59) / 10, b = ri(11, 39) / 10;
+    const ans = fmt(Math.round((a + b) * 10) / 10);
+    const opts = new Set([ans]);
+    while (opts.size < 4) opts.add(fmt(Math.round((a + b + ri(-3, 3) / 10 + (Math.random() < 0.3 ? ri(-1, 1) : 0)) * 10) / 10));
+    return { id: `dec:${a}+${b}`, prompt: 'Regn ut', q: `${fmt(a)} + ${fmt(b)}`, a: ans, options: shuffle([...opts]),
+             answerType: 'decimal', explain: `${fmt(a)} + ${fmt(b)} = ${ans}` };
+  }
+  const a = ri(2, 9), b = ri(2, 10), ans = String(a * b);
+  const opts = new Set([ans]);
+  while (opts.size < 4) opts.add(String(Math.max(0, a * b + ri(-12, 12))));
+  return { id: `mul:${a}x${b}`, prompt: 'Regn ut', q: `${a} · ${b}`, a: ans, options: shuffle([...opts]),
+           answerType: 'int', explain: `${a} · ${b} = ${ans}` };
+}
+
+function createFakeMission() {
+  let correct = Number(params.get('resume')) || 0, asked = 0, wrong = 0, last = null;
+  const answered = new Map();      // question id -> first result
+  let counter = 0;
+  const m = {
+    title: 'Test', prompt: 'Regn ut', level: 2, kind: 'gem', goal, input: 'choice', hints: false, speed,
+    next() {
+      let f; do { f = makeFact(); } while (last && f.id === last.factId);
+      const q = { ...f, id: 'q' + (++counter), factId: f.id, hint: null, visual: null, isNew: false, long: false };
+      last = q; asked++;
+      return q;
+    },
+    answer(q, given, ms) {
+      const ok = given === q.a;
+      if (!answered.has(q.id)) {
+        answered.set(q.id, ok);
+        if (ok) correct++; else wrong++;
+      }
+      return { correct: ok, correctAnswer: q.a, explain: q.explain };
+    },
+    progress: () => ({ correct, goal, asked, wrong }),
+    isDone: () => correct >= goal,
+    isCapped: () => asked >= 2 * goal && correct < goal,
+    stateDelta: () => ({ facts: {} }),
+  };
+  return m;
+}
+
+const sounds = (window.__sounds = []);
+window.__ends = [];
+window.__mission = createFakeMission();
+const out = document.getElementById('result');
+window.__game = game.start(document.getElementById('c'), {
+  mission: window.__mission, mode,
+  sound: { play: (n) => sounds.push(n) },
+  onEnd: (r) => { window.__ends.push(r); out.textContent = 'onEnd #' + window.__ends.length + ': ' + JSON.stringify(r); },
+});
+</script>
+</body>
+</html>

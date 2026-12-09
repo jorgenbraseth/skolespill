@@ -1,0 +1,562 @@
+{
+  "id": "matte-4",
+  "subject": "matte",
+  "grade": 4,
+  "title": "Grotteriket",
+  "landscape": "grotte",
+  "aims": [
+    "Plassverdisystemet for hele tall til 10 000: sammenligne, runde av og bygge tall",
+    "Pluss og minus med tosifrede og tresifrede tall, og finne det som mangler",
+    "Hele gangetabellen med strategier som dobling",
+    "Divisjon som det omvendte av multiplikasjon",
+    "Gange med tiere og gange et tosifret tall med et ensifret tall",
+    "Løse tekstoppgaver med flere regnearter"
+  ],
+  "branches": [
+    {
+      "id": "matte-4-tall",
+      "title": "Tall til 10 000",
+      "emoji": "🔢",
+      "stations": [
+        {
+          "id": "matte-4-tall-naboer",
+          "kind": "skill",
+          "title": "Naboer til 10 000",
+          "emoji": "🏘️",
+          "prompt": "Finn tallet",
+          "gen": {
+            "type": "neighbor",
+            "range": [
+              1000,
+              9999
+            ],
+            "modes": [
+              "next",
+              "prev",
+              "p10",
+              "m10",
+              "p100",
+              "m100"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-4-tall-siffer",
+          "kind": "skill",
+          "title": "Siffer og verdi",
+          "emoji": "🔟",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "place",
+            "digits": [
+              3,
+              4
+            ],
+            "modes": [
+              "digit",
+              "value",
+              "count"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-4-tall-bygg",
+          "kind": "skill",
+          "title": "Bygg tall",
+          "emoji": "🧱",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "place",
+            "digits": [
+              3,
+              4
+            ],
+            "modes": [
+              "compose",
+              "compose0",
+              "decompose"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-4-tall-storre",
+          "kind": "skill",
+          "title": "Størst eller minst?",
+          "emoji": "⚖️",
+          "prompt": "Sett inn <, > eller =",
+          "gen": {
+            "type": "compare",
+            "kind": "int",
+            "digits": [
+              3,
+              4
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-4-tall-rund",
+          "kind": "skill",
+          "title": "Rund av",
+          "emoji": "🎯",
+          "prompt": "Avrunding",
+          "gen": {
+            "type": "round",
+            "to": [
+              10,
+              100
+            ],
+            "range": [
+              10,
+              9999
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-4-tall-blandet",
+          "kind": "mix",
+          "title": "Blandet: tall",
+          "emoji": "🎲",
+          "from": [
+            "matte-4-tall-siffer",
+            "matte-4-tall-bygg",
+            "matte-4-tall-storre",
+            "matte-4-tall-rund"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matte-4-pm",
+      "title": "Pluss og minus",
+      "emoji": "➕",
+      "stations": [
+        {
+          "id": "matte-4-pm-pluss-100",
+          "kind": "skill",
+          "title": "Pluss med tierovergang",
+          "emoji": "🪜",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              21,
+              99
+            ],
+            "b": [
+              11,
+              89
+            ],
+            "cross": [
+              "no",
+              "ones",
+              "tens"
+            ]
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-4-pm-minus-100",
+          "kind": "skill",
+          "title": "Minus med lån",
+          "emoji": "🪂",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              31,
+              99
+            ],
+            "b": [
+              11,
+              89
+            ],
+            "cross": [
+              "no",
+              "ones"
+            ],
+            "bands": 2
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-4-pm-pluss-1000",
+          "kind": "skill",
+          "title": "Pluss til 1000",
+          "emoji": "⛏️",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              101,
+              899
+            ],
+            "b": [
+              11,
+              899
+            ],
+            "cross": [
+              "no",
+              "ones",
+              "tens"
+            ],
+            "maxSum": 1000
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-4-pm-minus-1000",
+          "kind": "skill",
+          "title": "Minus til 1000",
+          "emoji": "🔦",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              101,
+              999
+            ],
+            "b": [
+              11,
+              899
+            ],
+            "cross": [
+              "no",
+              "ones",
+              "tens"
+            ]
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-4-pm-blandet",
+          "kind": "mix",
+          "title": "Blandet pluss og minus",
+          "emoji": "🎲",
+          "from": [
+            "matte-4-pm-pluss-100",
+            "matte-4-pm-minus-100",
+            "matte-4-pm-pluss-1000",
+            "matte-4-pm-minus-1000"
+          ]
+        },
+        {
+          "id": "matte-4-pm-mangler",
+          "kind": "skill",
+          "title": "Finn det som mangler",
+          "emoji": "🔎",
+          "prompt": "Hva mangler?",
+          "gen": {
+            "type": "add",
+            "a": [
+              11,
+              89
+            ],
+            "b": [
+              11,
+              89
+            ],
+            "form": "gap",
+            "cross": [
+              "no",
+              "ones"
+            ],
+            "bands": 2
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-4-pm-hundrevenner",
+          "kind": "skill",
+          "title": "Hundrevenner",
+          "emoji": "🤝",
+          "prompt": "Hva mangler til 100?",
+          "gen": {
+            "type": "bond",
+            "total": 100,
+            "step": 5
+          },
+          "aim": 2
+        }
+      ]
+    },
+    {
+      "id": "matte-4-gange",
+      "title": "Gangetabellen",
+      "emoji": "✖️",
+      "stations": [
+        {
+          "id": "matte-4-gange-rep",
+          "kind": "skill",
+          "title": "Repetisjon: 2, 3, 4, 5 og 10",
+          "emoji": "🔁",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "aList": [
+              2,
+              3,
+              4,
+              5,
+              10
+            ],
+            "b": [
+              1,
+              10
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-4-gange-6",
+          "kind": "skill",
+          "title": "6-gangen",
+          "emoji": "6️⃣",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              6,
+              6
+            ],
+            "b": [
+              1,
+              10
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-4-gange-9",
+          "kind": "skill",
+          "title": "9-gangen",
+          "emoji": "9️⃣",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              9,
+              9
+            ],
+            "b": [
+              1,
+              10
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-4-gange-8",
+          "kind": "skill",
+          "title": "8-gangen",
+          "emoji": "8️⃣",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              8,
+              8
+            ],
+            "b": [
+              1,
+              10
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-4-gange-7",
+          "kind": "skill",
+          "title": "7-gangen",
+          "emoji": "7️⃣",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              7,
+              7
+            ],
+            "b": [
+              1,
+              10
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-4-gange-blandet",
+          "kind": "mix",
+          "title": "Hele gangetabellen",
+          "emoji": "🎲",
+          "from": [
+            "matte-4-gange-rep",
+            "matte-4-gange-6",
+            "matte-4-gange-9",
+            "matte-4-gange-8",
+            "matte-4-gange-7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matte-4-dele",
+      "title": "Dele",
+      "emoji": "➗",
+      "stations": [
+        {
+          "id": "matte-4-dele-smaa",
+          "kind": "skill",
+          "title": "Dele på 2, 3, 4, 5 og 10",
+          "emoji": "🍕",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "div",
+            "divisors": [
+              2,
+              3,
+              4,
+              5,
+              10
+            ],
+            "quotient": [
+              1,
+              10
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-4-dele-store",
+          "kind": "skill",
+          "title": "Dele på 6, 7, 8 og 9",
+          "emoji": "🍰",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "div",
+            "divisors": [
+              6,
+              7,
+              8,
+              9
+            ],
+            "quotient": [
+              1,
+              10
+            ]
+          },
+          "aim": 4
+        }
+      ]
+    },
+    {
+      "id": "matte-4-mer",
+      "title": "Gange mer og tekst",
+      "emoji": "📖",
+      "stations": [
+        {
+          "id": "matte-4-mer-tiere",
+          "kind": "skill",
+          "title": "Gange med tiere",
+          "emoji": "🔟",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "multens",
+            "a": [
+              2,
+              9
+            ],
+            "t": [
+              2,
+              9
+            ]
+          },
+          "aim": 5
+        },
+        {
+          "id": "matte-4-mer-to-ett",
+          "kind": "skill",
+          "title": "To-sifret · ett-sifret",
+          "emoji": "🧮",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mulbig",
+            "a": [
+              11,
+              99
+            ],
+            "b": [
+              2,
+              9
+            ],
+            "bands": 3
+          },
+          "aim": 5
+        },
+        {
+          "id": "matte-4-mer-tekst",
+          "kind": "skill",
+          "title": "Tekstoppgaver",
+          "emoji": "📝",
+          "prompt": "Les og regn ut",
+          "gen": {
+            "type": "story",
+            "ops": [
+              "join",
+              "take",
+              "groups",
+              "share",
+              "buy2",
+              "change",
+              "muladd",
+              "packs"
+            ],
+            "sizes": [
+              "m"
+            ]
+          },
+          "aim": 6
+        }
+      ]
+    }
+  ],
+  "guard": {
+    "id": "matte-4-vokter",
+    "title": "Grottetrollet",
+    "emoji": "🧌"
+  },
+  "gate": {
+    "id": "matte-4-port",
+    "title": "Steinporten",
+    "need": 47
+  },
+  "chests": [
+    {
+      "id": "matte-4-kiste-1",
+      "at": 10,
+      "reward": "🦇",
+      "name": "Flaggermus"
+    },
+    {
+      "id": "matte-4-kiste-2",
+      "at": 22,
+      "reward": "⛑️",
+      "name": "Gruvehjelm"
+    },
+    {
+      "id": "matte-4-kiste-3",
+      "at": 34,
+      "reward": "🐉",
+      "name": "Babydrage"
+    },
+    {
+      "id": "matte-4-kiste-4",
+      "at": 45,
+      "reward": "💎",
+      "name": "Krystall"
+    }
+  ]
+}

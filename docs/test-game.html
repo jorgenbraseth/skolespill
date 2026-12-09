@@ -3,54 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Test game</title>
+<title>Test game (v2)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   #stage { position: fixed; inset: 0; }
-  #result { position: fixed; left: 8px; bottom: 8px; right: 8px; z-index: 5; color: #9f9;
-            font: 12px monospace; white-space: pre-wrap; pointer-events: none; }
+  #result { position: fixed; left: 8px; bottom: 8px; z-index: 5; color: #9f9; font: 11px monospace;
+            white-space: pre-wrap; pointer-events: none; text-shadow: 0 0 3px #000; }
+  #btns { position: fixed; right: 4px; top: 4px; z-index: 6; display: flex; gap: 4px; }
+  #btns button { width: 56px; height: 56px; font-size: 22px; border-radius: 12px; border: 0; opacity: .85; }
 </style>
 </head>
 <body>
 <div id="stage"><canvas id="c"></canvas></div>
+<div id="btns"><button id="bp">⏸</button><button id="bq">✕</button></div>
 <pre id="result"></pre>
 <script type="module">
-import { createQuestionSource, createTargetSource } from '../js/questions.js';
+// Dev page for calm.js / rocket.js with a fake Mission (docs/PLAN-v2-tech.md §2.3).
+// URL params:
+//   game=calm|rocket (default calm)       mode=mission|record      speed=calm|normal|fast
+//   input=choice|type (calm only; rocket is always 'type')         hints=1|0 (default 1 for calm)
+//   set=mix|int|decimal|fraction|neg|long|compare|visuals   goal=N (default 6)   view=visuals (gallery)
 const params = new URLSearchParams(location.search);
-// ?game=whack|balloons (default whack); ?setfile=matte/gange-6-9.json (relative to ../sets/)
-const gameName = (params.get('game') || 'whack').replace(/[^a-z]/g, '');
-const game = await import(`../js/games/${gameName}.js`);
-document.title = 'Test: ' + game.meta.name;
-
-// Pick a set via ?set=items for the item-deck sample; default is a multiply generator.
-const sets = {
-  multiply: { id: 'test-gange', title: 'Gange', subject: 'matte', grades: [4], prompt: 'Regn ut',
-              generator: { type: 'multiply', a: [6, 9], b: [1, 10] } },
-  items: { id: 'test-verb', title: 'Verb', subject: 'engelsk', grades: [5], prompt: 'Hva er fortid av',
-           items: [
-             { q: 'go', a: 'went', wrong: ['goed', 'gone'] },
-             { q: 'see', a: 'saw', wrong: ['seen', 'seed'] },
-             { q: 'buy', a: 'bought', wrong: ['buyed', 'boughten'] },
-             { q: 'eat', a: 'ate' }, { q: 'run', a: 'ran' }, { q: 'take', a: 'took' } ] },
-};
-const setFile = params.get('setfile');
-const set = setFile
-  ? await (await fetch(new URL('../sets/' + setFile, import.meta.url))).json()
-  : (sets[params.get('set')] || sets.multiply);
-
-// ?mode=classic forces classic mode (targetSource = null); otherwise generator sets get target mode.
-const targetSource = params.get('mode') === 'classic' ? null : createTargetSource(set);
-
-const sound = { play: (n) => console.log('sound:', n) };
+const gameName = (params.get('game') || 'calm').replace(/[^a-z]/g, '');
+const setName = params.get('set') || 'mix';
+const goal = Number(params.get('goal')) || 6;
 const out = document.getElementById('result');
-window.__game = game.start(document.getElementById('c'), {
-  source: createQuestionSource(set, { options: 4 }),
-  targetSource,
-  targetRound: Number(params.get('target')) || 10,
-  sound,
-  roundLength: Number(params.get('len')) || 20,
-  onEnd: (r) => { window.__result = r; out.textContent = JSON.stringify(r, null, 2); console.log('onEnd', r); },
-});
+const canvas = document.getElementById('c');
+
+const money = (kr) => ({ type: 'money', kr });
+const FACTS = {
+  int: [
+    { q: '7 · 8', a: '56', explain: '7 · 8 = 56', hint: 'Tenk 7 · 8 = 5 · 8 + 2 · 8', visual: { type: 'array', rows: 7, cols: 8 } },
+    { q: '6 · 4', a: '24', explain: '6 · 4 = 24', hint: 'Dobbel 3 · 4', visual: { type: 'groups', groups: 6, size: 4 } },
+    { q: '8 + 5', a: '13', explain: '8 + 2 = 10, og 3 til = 13', hint: 'Fyll opp til 10 først', visual: { type: 'numberline', from: 0, to: 15, start: 8, jumps: [2, 3] } },
+    { q: '40 + 30', a: '70', explain: '4 tiere + 3 tiere = 7 tiere', hint: 'Tell tiere', visual: { type: 'base10', value: 70 } },
+    { q: '7 + 3', a: '10', explain: '7 + 3 = 10', hint: 'Se på prikkene', visual: { type: 'dots', n: 10 } },
+    { q: 'Hvor mye penger?', a: '185', prompt: 'Tell sammen', explain: '100 + 50 + 20 + 10 + 5 = 185', hint: 'Start med de største', visual: money(185) },
+    { q: '123 + 145', a: '268', explain: '123 + 145 = 268', hint: 'Legg sammen hundrer, tiere og enere', visual: { type: 'base10', value: 268 } },
+    { q: '15 − 7', a: '8', explain: '15 − 7 = 8', hint: 'Hopp tilbake', visual: { type: 'numberline', from: 0, to: 20, start: 15, jumps: [-5, -2] } },
+    { q: '9 · 9', a: '81', explain: '9 · 9 = 81', visual: null },
+  ],
+  decimal: [
+    { q: '1,5 + 2,25', a: '3,75', answerType: 'decimal', explain: '1,50 + 2,25 = 3,75' },
+    { q: '2,5 · 2', a: '5', answerType: 'decimal', explain: '2,5 · 2 = 5' },
+    { q: '0,7 + 0,6', a: '1,3', answerType: 'decimal', explain: '0,7 + 0,3 = 1, og 0,3 til = 1,3' },
+  ],
+  fraction: [
+    { q: '1/2 + 1/4', a: '3/4', answerType: 'fraction', explain: '2/4 + 1/4 = 3/4', hint: 'Gjør om til fjerdedeler', visual: { type: 'fraction', num: 3, den: 4 } },
+    { q: '2/3 av 6', a: '4', explain: '6 : 3 = 2, 2 · 2 = 4', visual: { type: 'fraction', num: 2, den: 3 } },
+    { q: '3/8 + 2/8', a: '5/8', answerType: 'fraction', explain: '3 + 2 = 5 åttedeler', visual: { type: 'fraction', num: 5, den: 8 } },
+  ],
+  neg: [
+    { q: '3 − 8', a: '−5', explain: '3 − 8 = −5', visual: { type: 'numberline', from: -10, to: 10, start: 3, jumps: [-8] } },
+    { q: '−4 + 9', a: '5', explain: '−4 + 9 = 5', visual: { type: 'numberline', from: -10, to: 10, start: -4, jumps: [9] } },
+    { q: '−2 − 3', a: '−5', explain: '−2 − 3 = −5' },
+  ],
+  long: [
+    { q: 'Mari har 24 kuler. Hun gir bort 9 kuler til Ola og får 5 nye av bestemor. Hvor mange kuler har Mari nå?', a: '20', long: true, explain: '24 − 9 + 5 = 20', hint: 'Regn ett steg om gangen', visual: { type: 'numberline', from: 0, to: 30, start: 24, jumps: [-9, 5] } },
+    { q: 'En pose har 6 epler. Hvor mange epler er det i 7 poser?', a: '42', long: true, explain: '7 · 6 = 42', hint: 'Like store grupper', visual: { type: 'groups', groups: 7, size: 6 } },
+    { q: 'Kari kjøper en bok til 85 kroner og betaler med en 100-lapp. Hvor mye får hun tilbake i vekslepenger?', a: '15', long: true, explain: '100 − 85 = 15', visual: money(85) },
+  ],
+  compare: [
+    { q: '7 · 6   ○   40', a: '>', answerType: 'choice', choices: ['<', '>', '='], explain: '7 · 6 = 42, og 42 > 40' },
+    { q: '3 · 8   ○   24', a: '=', answerType: 'choice', choices: ['<', '>', '='], explain: '3 · 8 = 24' },
+    { q: '5 + 4   ○   10', a: '<', answerType: 'choice', choices: ['<', '>', '='], explain: '9 < 10' },
+  ],
+};
+FACTS.visuals = [
+  { q: 'Tallinje', a: '9', explain: '4 + 5 = 9', hint: 'Hopp 5 videre', visual: { type: 'numberline', from: 0, to: 12, start: 4, jumps: [5] } },
+  { q: 'Rutenett', a: '12', explain: '3 · 4 = 12', visual: { type: 'array', rows: 3, cols: 4 } },
+  { q: 'Grupper', a: '15', explain: '3 · 5', visual: { type: 'groups', groups: 3, size: 5 } },
+  { q: 'Tiere', a: '135', explain: '100 + 30 + 5', visual: { type: 'base10', value: 135 } },
+  { q: 'Brøk', a: '3', explain: '3/5', visual: { type: 'fraction', num: 3, den: 5 } },
+  { q: 'Prikker', a: '14', explain: '10 + 4', visual: { type: 'dots', n: 14 } },
+  { q: 'Penger', a: '1', explain: '1', visual: money(1736) },
+];
+const mixed = [...FACTS.int, ...FACTS.decimal, ...FACTS.fraction, ...FACTS.neg, ...FACTS.long, ...FACTS.compare];
+const pool = (setName === 'mix' ? mixed : FACTS[setName] || FACTS.int)
+  .map((f, i) => ({ answerType: 'int', hint: '', explain: '', visual: null, prompt: 'Regn ut', long: false, ...f, factId: `${setName}:${i}`, id: `q${i}` }));
+
+const norm = (s) => String(s).trim().replace(/\s+/g, '').replace('.', ',').replace('-', '−');
+function createFakeMission() {
+  const wantType = gameName === 'rocket' || params.get('input') === 'type';
+  const m = {
+    title: 'Testoppdrag', prompt: 'Regn ut', level: gameName === 'rocket' ? 3 : 1, kind: params.get('mode') === 'record' ? 'record' : 'gem',
+    goal, input: wantType ? 'type' : 'choice', hints: params.has('hints') ? params.get('hints') === '1' : gameName === 'calm',
+    speed: params.get('speed') || (gameName === 'rocket' ? 'fast' : 'calm'),
+  };
+  let correct = 0, asked = 0, wrong = 0, idx = 0, n = 0;
+  const answered = new Map();
+  const numericOpts = (a) => {
+    const x = parseFloat(a.replace(',', '.').replace('−', '-'));
+    return [x + 1, x - 1, x + 10, x * 2].map((v) => String(v).replace('.', ',').replace('-', '−')).filter((v) => v !== a);
+  };
+  m.next = () => {
+    const f = pool[idx++ % pool.length];
+    asked++;
+    const options = f.choices ? [...f.choices] : [f.a, ...numericOpts(f.a).slice(0, 3)].sort(() => Math.random() - 0.5);
+    const q = { ...f, id: `${f.id}-${n++}`, options, isNew: n <= 4 };
+    answered.set(q.id, null);
+    return q;
+  };
+  m.answer = (q, given, ms) => {
+    const ok = norm(given) === norm(q.a);
+    if (answered.get(q.id) === null) { answered.set(q.id, ok); if (ok) correct++; else wrong++; }
+    return { correct: ok, correctAnswer: q.a, explain: q.explain };
+  };
+  m.progress = () => ({ correct, goal, asked, wrong });
+  m.isDone = () => correct >= goal;
+  m.isCapped = () => asked >= 2 * goal && !m.isDone();
+  m.stateDelta = () => ({ facts: {} });
+  return m;
+}
+
+if (params.get('view') === 'visuals') {
+  const { drawVisual } = await import('../js/games/visuals.js');
+  const ctx = canvas.getContext('2d');
+  const sizes = [[420, 260], [300, 150], [180, 110]];
+  const vs = FACTS.visuals.map((f) => f.visual).concat([
+    { type: 'fraction', num: 1, den: 2 }, { type: 'fraction', num: 7, den: 4 }, { type: 'dots', n: 7 }, { type: 'dots', n: 36 },
+    { type: 'base10', value: 7 }, { type: 'base10', value: 907 }, money(49), money(2600), { type: 'numberline', from: 0, to: 100, start: 30, jumps: [20, 20] },
+    { type: 'numberline', from: 0, to: 1000, start: 250, jumps: [300, -100] },
+  ]);
+  const [cw, ch] = sizes[Number(params.get('size')) || 0];
+  const cols = Math.floor(innerWidth / (cw + 12)) || 1;
+  canvas.width = innerWidth; canvas.height = Math.ceil(vs.length / cols) * (ch + 12) + 12;
+  canvas.style.cssText = 'position:absolute;left:0;top:0';
+  document.body.style.overflow = 'auto'; document.getElementById('stage').style.position = 'static';
+  ctx.fillStyle = '#cfe3ff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  vs.forEach((v, i) => drawVisual(ctx, v, { x: 12 + (i % cols) * (cw + 12), y: 12 + Math.floor(i / cols) * (ch + 12), w: cw, h: ch }, { minFont: 12 }));
+  window.__done = true;
+} else {
+  const game = await import(`../js/games/${gameName}.js`);
+  document.title = 'Test: ' + game.meta.name;
+  const mission = createFakeMission();
+  const sound = { play: (n) => console.log('sound:', n) };
+  let ends = 0;
+  window.__mission = mission;
+  window.__ends = () => ends;
+  window.__game = game.start(canvas, {
+    mission, sound, mode: params.get('mode') === 'record' ? 'record' : 'mission',
+    onEnd: (r) => { ends++; window.__result = r; out.textContent = 'onEnd #' + ends + ' ' + JSON.stringify(r); console.log('onEnd', JSON.stringify(r)); },
+  });
+  let paused = false;
+  document.getElementById('bp').onclick = () => { paused = !paused; paused ? window.__game.pause() : window.__game.resume(); };
+  document.getElementById('bq').onclick = () => window.__game.stop();
+}
 </script>
 </body>
 </html>
