@@ -23,3 +23,9 @@ Disse må avklares før fase 3 starter. Hvert punkt har antakelsen som ble brukt
 13. **Geometri, måling og statistikk** er ikke med (bare tall og regning), som planlagt. Penger og enkle tekstoppgaver er med.
 14. **«Vanskelige nå»-lista i innstillinger** viser et tilfeldig eksempel for oppgavetyper med tilfeldige tall (f.eks. «tierovergang»), ikke den eksakte oppgaven barnet bommet på.
 15. **Utrulling er ikke sjekket i nettleser mot nettstedet.** Endringene er pushet til `main` (GitHub Pages), men nettstedet og Pages-status kunne ikke nås herfra. Sjekk at skolespill.braseth.family viser eventyrkartet (last siden på nytt én gang så service workeren oppdateres).
+
+## Kart v3 (desember 2026, se `docs/PLAN-map-v3.md`)
+
+16. **Etapper og porter underveis.** *Antakelse:* 3 etapper per trinn, og hver port krever ca. 60 % av edelstenene i sin etappe. Det gjelder også porten mellom trinnene, som nå bare teller edelstener i siste etappe.
+17. **Første etappe på hvert trinn er mye repetisjon** fra trinnet før (f.eks. trinn 3: pluss til 20 og 2-gangen). Er det for lett eller for mye? Lavere trinn er uansett åpne.
+18. **Zoom.** *Antakelse:* kartet starter innzoomet rundt figuren, og man kan zoome ut til omtrent én etappe. Si fra hvis telefonversjonen føles for trang.

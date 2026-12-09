@@ -16,7 +16,7 @@ js/engine/answer.js           answer normalisation, option building
 js/engine/progress.js         unlock rules, gems, chests, daily suggestions, applyMissionResult (pure)
 js/engine/mission.js          createMission(): the question source games consume (pure)
 js/storage.js                 profiles + learner state (localStorage "skolespill2."), export/import/merge
-js/map/{layout,render,mapView}.js + map.css   adventure map component
+js/map/{layout,terrain,render,mapView}.js + map.css   adventure map (v3: legs, landscape tiles; see docs/PLAN-map-v3.md)
 js/games/{kit,visuals,keypad}.js              shared canvas helpers
 js/games/{whack,balloons,calm,rocket}.js      the games
 js/games/index.js             registry `games` + chooseGame() (which game runs a mission)

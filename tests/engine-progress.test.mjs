@@ -326,3 +326,134 @@ test('suggestDaily: grade above max region -> highest region', () => {
   const d = suggestDaily(emptyState(), c, 9, T);
   assert.deepEqual(d.map((x) => x.sid), ['x5a']);
 });
+
+// ---------------------------------------------------------------- legs (map v3)
+
+import { buildContent } from '../js/content/loader.js';
+import { legStatus } from '../js/engine/progress.js';
+import { makeLegsJson } from './helpers/fixture.mjs';
+
+const lj = makeLegsJson();
+const lc = buildContent(lj.index, lj.regionJsons);
+const gem1 = (s, ...ids) => ids.reduce((acc, id) => withGems(acc, id, 1), s);
+
+test('loader: legs normalised, flattened branches, station leg info, old format -> one leg', () => {
+  const r1 = lc.regions[0], r2 = lc.regions[1];
+  assert.equal(r1.legs.length, 3);
+  assert.deepEqual(r1.branches.map((b) => [b.id, b.leg, b.legId]), [['L1-a', 0, 'L1-e1'], ['L1-b', 1, 'L1-e2'], ['L1-c', 2, 'L1-e3']]);
+  assert.equal(r1.legs[2].gate.id, 'L1-port');
+  assert.equal(r2.legs.length, 1);
+  assert.equal(r2.legs[0].id, 'L2-e1');
+  assert.equal(r2.legs[0].gate, r2.gate);
+  assert.equal(r2.branches[0].legId, 'L2-e1');
+  assert.equal(lc.stations.get('b1').legId, 'L1-e2');
+  assert.equal(lc.stations.get('b1').legIndex, 1);
+  assert.equal(lc.stations.get('gL1').legId, 'L1-e3');
+  assert.equal(lc.stations.get('d1').legIndex, 0);
+  assert.equal(lj.regionJsons[1].legs, undefined, 'input not mutated');
+});
+
+test('loader: mix station may reference skill stations in earlier legs', () => {
+  const a1 = new Set(lc.stations.get('a1').factIds), b1 = new Set(lc.stations.get('b1').factIds);
+  assert.deepEqual(new Set(lc.stations.get('mixB').factIds), new Set([...a1, ...b1]));
+  assert.ok(lc.facts.get(lc.stations.get('a1').factIds[0]).stationIds.includes('mixB'));
+});
+
+test('loader: duplicate leg id / gate id / station id throw', () => {
+  const clone = () => JSON.parse(JSON.stringify(lj.regionJsons));
+  let r = clone(); r[0].legs[1].id = 'L1-e1';
+  assert.throws(() => buildContent(lj.index, r), /Duplicate leg id/);
+  r = clone(); r[0].legs[1].gate.id = 'L1-e1-port';
+  assert.throws(() => buildContent(lj.index, r), /Duplicate gate id/);
+  r = clone(); r[0].legs[1].branches[0].stations[0].id = 'a1';
+  assert.throws(() => buildContent(lj.index, r), /Duplicate station id/);
+  r = clone(); r[0].legs[0].gate = undefined;
+  assert.throws(() => buildContent(lj.index, r), /no gate/);
+});
+
+test('legStatus: leg 2 closed until leg 1 gate need reached', () => {
+  let s = emptyState();
+  let l1 = legStatus(s, lc, 'L1-e1', 1), l2 = legStatus(s, lc, 'L1-e2', 1);
+  assert.deepEqual(l1, { open: true, gems: 0, gemTotal: 12, gateNeed: 6, gateOpen: false, last: false });
+  assert.equal(l2.open, false); assert.equal(l2.gemTotal, 9);
+  assert.equal(stationStatus(s, lc, 'b1', 1).open, false);
+  s = withGems(s, 'a1', 3); s = withGems(s, 'a2', 2);
+  assert.equal(legStatus(s, lc, 'L1-e1', 1).gateOpen, false);
+  assert.equal(legStatus(s, lc, 'L1-e2', 1).open, false);
+  s = withGems(s, 'a2', 3);
+  l1 = legStatus(s, lc, 'L1-e1', 1);
+  assert.equal(l1.gems, 6); assert.equal(l1.gateOpen, true);
+  assert.equal(legStatus(s, lc, 'L1-e2', 1).open, true);
+  assert.equal(stationStatus(s, lc, 'b1', 1).open, true);
+  assert.equal(stationStatus(s, lc, 'b2', 1).open, false); // still needs a gem on b1
+  assert.equal(legStatus(s, lc, 'L1-e3', 1).open, false);
+  assert.equal(stationStatus(s, lc, 'c1', 1).open, false);
+});
+
+test('legStatus: guard opens only with the last leg; region gate = last leg gate; counts include guard', () => {
+  let s = emptyState();
+  s = withGems(s, 'a1', 3); s = withGems(s, 'a2', 3); // leg 1 gate open
+  s = gem1(s, 'b1'); s = withGems(s, 'b2', 3); s = withGems(s, 'b1', 3); // leg 2: 9 gems >= 4
+  assert.equal(legStatus(s, lc, 'L1-e2', 1).gateOpen, true);
+  assert.equal(legStatus(s, lc, 'L1-e3', 1).open, true);
+  assert.equal(stationStatus(s, lc, 'gL1', 1).open, true);
+  let t = emptyState();
+  t = withGems(t, 'a1', 3); t = withGems(t, 'a2', 3);
+  assert.equal(stationStatus(t, lc, 'gL1', 1).open, false);
+  const l3 = legStatus(s, lc, 'L1-e3', 1);
+  assert.deepEqual([l3.gemTotal, l3.gateNeed, l3.gateOpen, l3.last], [6, 3, false, true]);
+  assert.equal(regionStatus(s, lc, 'L1', 1).gateOpen, false);
+  s = withGems(s, 'gL1', 3);
+  assert.equal(legStatus(s, lc, 'L1-e3', 1).gems, 3);
+  assert.equal(legStatus(s, lc, 'L1-e3', 1).gateOpen, true);
+  const rs = regionStatus(s, lc, 'L1', 1);
+  assert.deepEqual(rs, { open: true, gems: 6 + 6 + 3, gemTotal: 27, gateNeed: 3, gateOpen: true });
+});
+
+test('next region opens via the previous region\'s last-leg gate only', () => {
+  let s = emptyState();
+  s = withGems(s, 'a1', 3); s = withGems(s, 'a2', 3); // leg 1 gate open, region gate not
+  assert.equal(regionStatus(s, lc, 'L2', 1).open, false);
+  assert.equal(stationStatus(s, lc, 'd1', 1).open, false);
+  s = withGems(s, 'b1', 3); s = withGems(s, 'b2', 3);
+  assert.equal(regionStatus(s, lc, 'L2', 1).open, false);
+  s = withGems(s, 'c1', 3);
+  assert.equal(regionStatus(s, lc, 'L2', 1).open, true);
+  assert.equal(stationStatus(s, lc, 'd1', 1).open, true);
+});
+
+test('grade skip: regions below the profile grade have all legs and gates open', () => {
+  const s = emptyState();
+  for (const id of ['L1-e1', 'L1-e2', 'L1-e3']) {
+    const l = legStatus(s, lc, id, 2);
+    assert.equal(l.open, true, id); assert.equal(l.gateOpen, true, id);
+  }
+  assert.equal(stationStatus(s, lc, 'b1', 2).open, true);
+  assert.equal(stationStatus(s, lc, 'gL1', 2).open, true);
+  assert.equal(regionStatus(s, lc, 'L1', 2).gateOpen, true);
+  assert.equal(legStatus(s, lc, 'L2-e1', 2).open, true);
+  assert.equal(legStatus(s, lc, 'L2-e1', 2).gateOpen, false);
+  assert.throws(() => legStatus(s, lc, 'nope', 1), /Unknown leg/);
+});
+
+test('old format (fixture without legs) still works through legStatus', () => {
+  const s = withGems(emptyState(), 's2', 3);
+  const l = legStatus(s, content, 'matte-1-e1', 1);
+  assert.deepEqual(l, { open: true, gems: 3, gemTotal: 18, gateNeed: 8, gateOpen: false, last: true });
+  assert.equal(legStatus(s, content, 'matte-2-e1', 1).open, false);
+});
+
+test('suggestDaily never suggests stations in closed legs', () => {
+  let s = emptyState();
+  const sg = suggestDaily(s, lc, 1, T);
+  assert.ok(sg.length > 0);
+  for (const x of sg) assert.equal(stationStatus(s, lc, x.sid, 1, T).open, true, x.sid);
+  assert.deepEqual(sg.map((x) => x.sid), ['a1']);
+  // finish all of leg 1's stations except gate need: gems in leg 1 below 6 -> still nothing from leg 2
+  s = withGems(s, 'a1', 1); s = withGems(s, 'a2', 1); s = withGems(s, 'a3', 1); s = withGems(s, 'mixA', 1);
+  for (const x of suggestDaily({ ...s, settings: { daily: 5 } }, lc, 1, T)) {
+    assert.ok(!['b1', 'b2', 'mixB', 'c1', 'gL1'].includes(x.sid), x.sid);
+  }
+  s = withGems(s, 'a1', 3); s = withGems(s, 'a2', 3);
+  assert.ok(suggestDaily({ ...s, settings: { daily: 5 } }, lc, 1, T).some((x) => x.sid === 'b1'));
+});

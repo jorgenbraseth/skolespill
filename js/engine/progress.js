@@ -11,6 +11,10 @@
  *   emptyState() -> state
  *   normalizeState(raw) -> state            never throws, repairs/fills fields (unknown input => emptyState())
  *   regionStatus(state, content, regionId, profileGrade) -> { open, gems, gemTotal, gateNeed, gateOpen }
+ *        (gems/gemTotal = whole region; gateNeed/gateOpen = the last leg's gate = region.gate)
+ *   legStatus(state, content, legId, profileGrade) -> { open, gems, gemTotal, gateNeed, gateOpen, last }
+ *        leg gems = gems of the leg's stations (+ the guard for the last leg). Leg k>0 is open iff the region is open and
+ *        (leg k-1's gate is open or region.grade < profileGrade). A gate is open iff gems >= need or region.grade < profileGrade.
  *   stationStatus(state, content, sid, profileGrade, now = Date.now())
  *        -> { open, gems:[b,b,b], levelOpen:[b,b,b], partial:{1,2,3}, dueCount }
  *        (partial[level] is 0 once that level's gem is earned)
@@ -89,17 +93,26 @@ function indexOf(content) {
   let ix = indexCache.get(content);
   if (ix) return ix;
   const regions = new Map();
+  const legs = new Map();
   const prevRegion = new Map();
   const lastBySubject = new Map();
   for (const r of content.regions) {
-    const branches = r.branches.map((b) => ({ id: b.id, ids: b.stations.map((s) => s.id) }));
-    const ids = branches.flatMap((b) => b.ids);
-    if (r.guard) ids.push(r.guard.id);
-    regions.set(r.id, { region: r, branches, stationIds: ids });
+    const rawLegs = r.legs && r.legs.length ? r.legs : [{ id: `${r.id}-e1`, branches: r.branches, gate: r.gate }];
+    const legInfos = rawLegs.map((l, i) => {
+      const last = i === rawLegs.length - 1;
+      const branches = (l.branches || []).map((b) => ({ id: b.id, ids: b.stations.map((s) => s.id) }));
+      const ids = branches.flatMap((b) => b.ids);
+      if (last && r.guard) ids.push(r.guard.id);
+      return { id: l.id, index: i, last, branches, stationIds: ids, gate: last ? (r.gate || l.gate) : l.gate };
+    });
+    legInfos.forEach((l) => legs.set(l.id, { ...l, regionId: r.id }));
+    const branches = legInfos.flatMap((l) => l.branches);
+    const ids = legInfos.flatMap((l) => l.stationIds);
+    regions.set(r.id, { region: r, legs: legInfos, branches, stationIds: ids });
     prevRegion.set(r.id, lastBySubject.get(r.subject) || null);
     lastBySubject.set(r.subject, r);
   }
-  ix = { regions, prevRegion };
+  ix = { regions, legs, prevRegion };
   indexCache.set(content, ix);
   return ix;
 }
@@ -120,8 +133,14 @@ function regionGems(state, content, regionId) {
   return n;
 }
 
-function gateOpenOf(state, content, region, grade) {
-  return regionGems(state, content, region.id) >= region.gate.need || region.grade < grade;
+function legGems(state, leg) {
+  let n = 0;
+  for (const sid of leg.stationIds) for (const g of gemsOf(state, sid)) if (g) n++;
+  return n;
+}
+
+function legGateOpenOf(state, leg, region, grade) {
+  return region.grade < grade || legGems(state, leg) >= ((leg.gate && leg.gate.need) || 0);
 }
 
 function regionOpenOf(state, content, region, grade) {
@@ -129,6 +148,34 @@ function regionOpenOf(state, content, region, grade) {
   if (!prev) return true;
   if (region.grade <= grade) return true;
   return gateOpenOf(state, content, prev, grade);
+}
+
+// The region gate = the last leg's gate.
+function gateOpenOf(state, content, region, grade) {
+  const legs = indexOf(content).regions.get(region.id).legs;
+  return legGateOpenOf(state, legs[legs.length - 1], region, grade);
+}
+
+function legOpenOf(state, content, leg, region, grade) {
+  if (!regionOpenOf(state, content, region, grade)) return false;
+  if (leg.index === 0 || region.grade < grade) return true;
+  const legs = indexOf(content).regions.get(region.id).legs;
+  return legGateOpenOf(state, legs[leg.index - 1], region, grade);
+}
+
+export function legStatus(state, content, legId, profileGrade) {
+  const leg = indexOf(content).legs.get(legId);
+  if (!leg) throw new Error('Unknown leg ' + legId);
+  const region = indexOf(content).regions.get(leg.regionId).region;
+  const gems = legGems(state, leg);
+  return {
+    open: legOpenOf(state, content, leg, region, profileGrade),
+    gems,
+    gemTotal: 3 * leg.stationIds.length,
+    gateNeed: (leg.gate && leg.gate.need) || 0,
+    gateOpen: legGateOpenOf(state, leg, region, profileGrade),
+    last: leg.last,
+  };
 }
 
 export function regionStatus(state, content, regionId, profileGrade) {
@@ -148,10 +195,11 @@ export function regionStatus(state, content, regionId, profileGrade) {
 function stationOpenOf(state, content, st, grade) {
   const ix = indexOf(content);
   const info = ix.regions.get(st.regionId);
-  if (!regionOpenOf(state, content, info.region, grade)) return false;
+  const leg = info.legs[st.kind === 'guard' ? info.legs.length - 1 : (st.legIndex || 0)];
+  if (!legOpenOf(state, content, leg, info.region, grade)) return false;
   if (st.kind === 'guard') return true;
   if (st.indexInBranch === 0) return true;
-  const branch = info.branches.find((b) => b.id === st.branchId);
+  const branch = leg.branches.find((b) => b.id === st.branchId);
   const prevId = branch && branch.ids[st.indexInBranch - 1];
   return !!prevId && gemsOf(state, prevId).some(Boolean);
 }
@@ -254,7 +302,7 @@ export function suggestDaily(state, content, profileGrade, now) {
       }
     }
     const ranked = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-    const open = ranked.find(([sid]) => stationStatus(state, content, sid, profileGrade, now).open) || ranked[0];
+    const open = ranked.find(([sid]) => stationStatus(state, content, sid, profileGrade, now).open);
     if (open) add(open[0], 2, 'refresh');
   }
 
@@ -286,7 +334,7 @@ export function suggestDaily(state, content, profileGrade, now) {
       const sid = b.ids.find((id) => !gemsOf(state, id).some(Boolean));
       if (sid && stationStatus(state, content, sid, profileGrade, now).open) regionNew.push({ sid, level: 1 });
     }
-    if (!regionNew.length && guardId && !gemsOf(state, guardId).some(Boolean)) regionNew.push({ sid: guardId, level: 1 });
+    if (!regionNew.length && guardId && !gemsOf(state, guardId).some(Boolean) && stationStatus(state, content, guardId, profileGrade, now).open) regionNew.push({ sid: guardId, level: 1 });
     newByRegion.set(region.id, regionNew);
   }
   // "new" comes from the current region first, then higher open regions, then lower ones (nearest first)

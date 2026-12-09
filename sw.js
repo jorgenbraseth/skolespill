@@ -1,7 +1,7 @@
 // Skolespill service worker: precaches the whole app (shell + all JS + all content) so it works fully offline.
 // Bump CACHE_VERSION whenever any precached file changes. Regenerate the list with `node tools/sw-files.mjs`
 // (tests/sw.test.mjs fails when a file is missing from it).
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const SHELL_CACHE = 'skolespill-shell-' + CACHE_VERSION;
 
 // Base path of the app (works at a domain root and under a sub-path like /skolespill/).
@@ -38,6 +38,7 @@ const PRECACHE = [
   'js/map/layout.js',
   'js/map/mapView.js',
   'js/map/render.js',
+  'js/map/terrain.js',
   'js/sound.js',
   'js/storage.js',
   'content/index.json',

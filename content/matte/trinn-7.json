@@ -12,391 +12,1368 @@
     "Regnerekkefølge med parenteser, likninger med to steg, hoderegning og avrunding",
     "Tekstoppgaver med flere steg, prosent, forhold og målestokk"
   ],
-  "branches": [
+  "legs": [
     {
-      "id": "matte-7-brok",
-      "title": "Brøk",
-      "emoji": "🧩",
-      "stations": [
+      "id": "matte-7-e1",
+      "title": "Månestasjonen",
+      "landscape": "vulkan",
+      "branches": [
         {
-          "id": "matte-7-brok-forkort",
-          "kind": "skill",
-          "title": "Forkort brøker",
-          "emoji": "✂️",
-          "prompt": "Forkort",
-          "gen": {
-            "type": "fracsimp"
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-7-brok-ulik",
-          "kind": "skill",
-          "title": "Ulik nevner",
-          "emoji": "🪐",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "fracadd2",
-            "kinds": [
-              "mult",
-              "lcm"
-            ],
-            "ops": [
-              "add",
-              "sub"
-            ]
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-7-brok-hel-gange",
-          "kind": "skill",
-          "title": "Hel · brøk",
-          "emoji": "✖️",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "fracmul",
-            "modes": [
-              "whole"
-            ]
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-7-brok-brok-gange",
-          "kind": "skill",
-          "title": "Brøk · brøk",
-          "emoji": "🌗",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "fracmul",
-            "modes": [
-              "frac"
-            ]
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-7-brok-blandet",
-          "kind": "mix",
-          "title": "Blandet: brøk",
-          "emoji": "🎲",
-          "from": [
-            "matte-7-brok-forkort",
-            "matte-7-brok-ulik",
-            "matte-7-brok-hel-gange",
-            "matte-7-brok-brok-gange"
+          "id": "matte-7-brok",
+          "title": "Brøk",
+          "emoji": "🧩",
+          "stations": [
+            {
+              "id": "matte-7-brok-storst",
+              "kind": "skill",
+              "title": "Størst brøk?",
+              "emoji": "🌕",
+              "prompt": "Sett inn <, > eller =",
+              "gen": {
+                "type": "compare",
+                "kind": "frac"
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-av",
+              "kind": "skill",
+              "title": "Brøk av mengde",
+              "emoji": "🍕",
+              "prompt": "Brøk av mengde",
+              "gen": {
+                "type": "fracof",
+                "den": [
+                  2,
+                  10
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-like",
+              "kind": "skill",
+              "title": "Like store brøker",
+              "emoji": "🟰",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fraceq",
+                "den": [
+                  2,
+                  10
+                ],
+                "dir": "both"
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: enkle brøker",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-brok-storst",
+                "matte-7-brok-av",
+                "matte-7-brok-like"
+              ]
+            },
+            {
+              "id": "matte-7-brok-forkort",
+              "kind": "skill",
+              "title": "Forkort brøker",
+              "emoji": "✂️",
+              "prompt": "Forkort",
+              "gen": {
+                "type": "fracsimp"
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-lik-nevner",
+              "kind": "skill",
+              "title": "Lik nevner: pluss og minus",
+              "emoji": "🍫",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracadd",
+                "den": [
+                  3,
+                  8
+                ],
+                "op": "both"
+              },
+              "aim": 1
+            }
           ]
         },
         {
-          "id": "matte-7-brok-blandede",
-          "kind": "skill",
-          "title": "Blandede tall",
-          "emoji": "🥧",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "fracmixed"
-          },
-          "aim": 1
+          "id": "matte-7-pros",
+          "title": "Prosent og desimaltall",
+          "emoji": "📊",
+          "stations": [
+            {
+              "id": "matte-7-pros-hundredeler",
+              "kind": "skill",
+              "title": "Hundredeler som desimaltall",
+              "emoji": "💯",
+              "prompt": "Skriv om",
+              "gen": {
+                "type": "fracdec",
+                "sets": [
+                  "hundredths"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-des-brok",
+              "kind": "skill",
+              "title": "Brøk og desimaltall",
+              "emoji": "🔁",
+              "prompt": "Skriv om",
+              "gen": {
+                "type": "fracdec",
+                "sets": [
+                  "tenths",
+                  "common"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-pc-til",
+              "kind": "skill",
+              "title": "Prosent til desimaltall og brøk",
+              "emoji": "🛰️",
+              "prompt": "Skriv om",
+              "gen": {
+                "type": "pctconv",
+                "modes": [
+                  "pc2dec",
+                  "pc2frac"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-til-pc",
+              "kind": "skill",
+              "title": "Brøk og desimaltall til prosent",
+              "emoji": "🌠",
+              "prompt": "Skriv som prosent",
+              "gen": {
+                "type": "pctconv",
+                "modes": [
+                  "frac2pc",
+                  "dec2pc"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: skriv om",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-pros-hundredeler",
+                "matte-7-pros-des-brok",
+                "matte-7-pros-pc-til",
+                "matte-7-pros-til-pc"
+              ]
+            },
+            {
+              "id": "matte-7-pros-prosent-lett",
+              "kind": "skill",
+              "title": "Prosent av tall: de enkle",
+              "emoji": "🌙",
+              "prompt": "Prosent av tall",
+              "gen": {
+                "type": "percent",
+                "modes": [
+                  "of"
+                ],
+                "of": [
+                  50,
+                  25,
+                  10,
+                  20
+                ]
+              },
+              "aim": 2
+            }
+          ]
+        },
+        {
+          "id": "matte-7-neg",
+          "title": "Negative tall",
+          "emoji": "🌡️",
+          "stations": [
+            {
+              "id": "matte-7-neg-storst",
+              "kind": "skill",
+              "title": "Størst eller minst?",
+              "emoji": "🥶",
+              "prompt": "Sett inn <, > eller =",
+              "gen": {
+                "type": "compare",
+                "kind": "neg"
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg-tallinje",
+              "kind": "skill",
+              "title": "Hopp på tallinja",
+              "emoji": "🦘",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "neg",
+                "modes": [
+                  "temp",
+                  "step",
+                  "pm",
+                  "np"
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg-regning",
+              "kind": "skill",
+              "title": "Regn med negative tall",
+              "emoji": "❄️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "neg",
+                "modes": [
+                  "np",
+                  "nm",
+                  "np2",
+                  "pm"
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: kulde",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-neg-storst",
+                "matte-7-neg-tallinje",
+                "matte-7-neg-regning"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-7-regn",
+          "title": "Regning og likninger",
+          "emoji": "🧮",
+          "stations": [
+            {
+              "id": "matte-7-regn-avrund-hel",
+              "kind": "skill",
+              "title": "Rund av til tiere og hundrere",
+              "emoji": "🎯",
+              "prompt": "Avrunding",
+              "gen": {
+                "type": "round",
+                "to": [
+                  10,
+                  100
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-rekkefolge-lett",
+              "kind": "skill",
+              "title": "Gange og dele før pluss",
+              "emoji": "🔢",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "mulfirst",
+                  "mulfirst2",
+                  "divfirst",
+                  "ltr"
+                ],
+                "sizes": [
+                  "s",
+                  "m"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-likning-lett",
+              "kind": "skill",
+              "title": "Finn x: fire former",
+              "emoji": "🔍",
+              "prompt": "Finn x",
+              "gen": {
+                "type": "eq",
+                "forms": [
+                  "xplus",
+                  "xminus",
+                  "timesx",
+                  "xdiv"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-overslag",
+              "kind": "skill",
+              "title": "Overslag",
+              "emoji": "🔭",
+              "prompt": "Hvilket overslag passer best?",
+              "gen": {
+                "type": "estimate",
+                "kinds": [
+                  "add2",
+                  "sub2",
+                  "add3",
+                  "sub3",
+                  "mul21",
+                  "mul22"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: regning",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-regn-avrund-hel",
+                "matte-7-regn-rekkefolge-lett",
+                "matte-7-regn-likning-lett",
+                "matte-7-regn-overslag"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-7-tekst",
+          "title": "Tekst, forhold og målestokk",
+          "emoji": "📖",
+          "stations": [
+            {
+              "id": "matte-7-tekst-pm",
+              "kind": "skill",
+              "title": "Tekst: pluss og minus",
+              "emoji": "📝",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "join",
+                  "take",
+                  "diff",
+                  "missing"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst-gange",
+              "kind": "skill",
+              "title": "Tekst: gange og dele",
+              "emoji": "🛒",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "groups",
+                  "share",
+                  "packs",
+                  "times"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst-desimal",
+              "kind": "skill",
+              "title": "Tekst: desimaltall og penger",
+              "emoji": "💰",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "decadd",
+                  "decsub",
+                  "decmul",
+                  "change"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: tekst",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-tekst-pm",
+                "matte-7-tekst-gange",
+                "matte-7-tekst-desimal"
+              ]
+            }
+          ]
         }
-      ]
+      ],
+      "gate": {
+        "id": "matte-7-e1-port",
+        "title": "Romluka",
+        "need": 45,
+        "style": "portal"
+      }
     },
     {
-      "id": "matte-7-pros",
-      "title": "Prosent og desimaltall",
-      "emoji": "📊",
-      "stations": [
+      "id": "matte-7-e2",
+      "title": "Den lange romferden",
+      "landscape": "rom",
+      "branches": [
         {
-          "id": "matte-7-pros-pc-til",
-          "kind": "skill",
-          "title": "Prosent til desimaltall og brøk",
-          "emoji": "🛰️",
-          "prompt": "Skriv om",
-          "gen": {
-            "type": "pctconv",
-            "modes": [
-              "pc2dec",
-              "pc2frac"
-            ]
-          },
-          "aim": 2
-        },
-        {
-          "id": "matte-7-pros-til-pc",
-          "kind": "skill",
-          "title": "Brøk og desimaltall til prosent",
-          "emoji": "🌠",
-          "prompt": "Skriv som prosent",
-          "gen": {
-            "type": "pctconv",
-            "modes": [
-              "frac2pc",
-              "dec2pc"
-            ]
-          },
-          "aim": 2
-        },
-        {
-          "id": "matte-7-pros-prosent-av",
-          "kind": "skill",
-          "title": "Prosent av tall",
-          "emoji": "🎯",
-          "prompt": "Prosent av tall",
-          "gen": {
-            "type": "percent",
-            "modes": [
-              "of"
-            ],
-            "of": [
-              10,
-              20,
-              25,
-              50,
-              75,
-              5,
-              1
-            ]
-          },
-          "aim": 2
-        },
-        {
-          "id": "matte-7-pros-hvor-mange",
-          "kind": "skill",
-          "title": "Hvor mange prosent?",
-          "emoji": "🔭",
-          "prompt": "Hvor mange prosent?",
-          "gen": {
-            "type": "pctpart"
-          },
-          "aim": 2
-        },
-        {
-          "id": "matte-7-pros-blandet",
-          "kind": "mix",
-          "title": "Blandet: prosent",
-          "emoji": "🎲",
-          "from": [
-            "matte-7-pros-pc-til",
-            "matte-7-pros-til-pc",
-            "matte-7-pros-prosent-av",
-            "matte-7-pros-hvor-mange"
+          "id": "matte-7-brok2",
+          "title": "Brøk: regning",
+          "emoji": "🧩",
+          "stations": [
+            {
+              "id": "matte-7-brok2-ulik-mult",
+              "kind": "skill",
+              "title": "Ulik nevner: den ene går opp",
+              "emoji": "🪐",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracadd2",
+                "kinds": [
+                  "mult"
+                ],
+                "ops": [
+                  "add",
+                  "sub"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-ulik",
+              "kind": "skill",
+              "title": "Ulik nevner",
+              "emoji": "🪐",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracadd2",
+                "kinds": [
+                  "mult",
+                  "lcm"
+                ],
+                "ops": [
+                  "add",
+                  "sub"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-hel-gange",
+              "kind": "skill",
+              "title": "Hel · brøk",
+              "emoji": "✖️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracmul",
+                "modes": [
+                  "whole"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-brok-gange",
+              "kind": "skill",
+              "title": "Brøk · brøk",
+              "emoji": "🌗",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracmul",
+                "modes": [
+                  "frac"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-blandet",
+              "kind": "mix",
+              "title": "Blandet: brøk",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-brok-forkort",
+                "matte-7-brok-ulik",
+                "matte-7-brok-hel-gange",
+                "matte-7-brok-brok-gange"
+              ]
+            }
           ]
         },
         {
-          "id": "matte-7-pros-des-gange",
-          "kind": "skill",
-          "title": "Gange med desimaltall",
+          "id": "matte-7-pros2",
+          "title": "Prosent",
+          "emoji": "📊",
+          "stations": [
+            {
+              "id": "matte-7-pros2-lett",
+              "kind": "skill",
+              "title": "Prosent: 10 %, 5 % og 1 %",
+              "emoji": "🌠",
+              "prompt": "Prosent av tall",
+              "gen": {
+                "type": "percent",
+                "modes": [
+                  "of"
+                ],
+                "of": [
+                  10,
+                  5,
+                  1,
+                  50
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-prosent-av",
+              "kind": "skill",
+              "title": "Prosent av tall",
+              "emoji": "🎯",
+              "prompt": "Prosent av tall",
+              "gen": {
+                "type": "percent",
+                "modes": [
+                  "of"
+                ],
+                "of": [
+                  10,
+                  20,
+                  25,
+                  50,
+                  75,
+                  5,
+                  1
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-hvor-mange",
+              "kind": "skill",
+              "title": "Hvor mange prosent?",
+              "emoji": "🔭",
+              "prompt": "Hvor mange prosent?",
+              "gen": {
+                "type": "pctpart"
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros-blandet",
+              "kind": "mix",
+              "title": "Blandet: prosent",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-pros-pc-til",
+                "matte-7-pros-til-pc",
+                "matte-7-pros-prosent-av",
+                "matte-7-pros-hvor-mange"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-7-des",
+          "title": "Gange og dele med desimaltall",
           "emoji": "🚀",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "decmul2"
-          },
-          "aim": 3
+          "stations": [
+            {
+              "id": "matte-7-des-gange-hel",
+              "kind": "skill",
+              "title": "Desimaltall · heltall",
+              "emoji": "✖️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decmul",
+                "f": [
+                  2,
+                  9
+                ],
+                "dp": 1
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-7-pros-des-gange",
+              "kind": "skill",
+              "title": "Gange med desimaltall",
+              "emoji": "🚀",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decmul2"
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-7-pros-des-dele",
+              "kind": "skill",
+              "title": "Dele desimaltall",
+              "emoji": "🛸",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decdiv2"
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-7-des-blandet",
+              "kind": "mix",
+              "title": "Blandet: desimaltall",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-des-gange-hel",
+                "matte-7-pros-des-gange",
+                "matte-7-pros-des-dele"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-pros-des-dele",
-          "kind": "skill",
-          "title": "Dele desimaltall",
-          "emoji": "🛸",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "decdiv2"
-          },
-          "aim": 3
-        }
-      ]
-    },
-    {
-      "id": "matte-7-neg",
-      "title": "Negative tall",
-      "emoji": "🌡️",
-      "stations": [
-        {
-          "id": "matte-7-neg-neg-pm",
-          "kind": "skill",
-          "title": "Pluss og minus",
-          "emoji": "➕",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "negops",
-            "modes": [
-              "add",
-              "sub"
-            ]
-          },
-          "aim": 4
+          "id": "matte-7-neg2",
+          "title": "Negative tall: regning",
+          "emoji": "🌡️",
+          "stations": [
+            {
+              "id": "matte-7-neg2-minus",
+              "kind": "skill",
+              "title": "Minus og negative tall",
+              "emoji": "🥶",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "neg",
+                "modes": [
+                  "nm",
+                  "np2",
+                  "np",
+                  "step"
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg-neg-pm",
+              "kind": "skill",
+              "title": "Pluss og minus",
+              "emoji": "➕",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "negops",
+                "modes": [
+                  "add",
+                  "sub"
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg-neg-gd",
+              "kind": "skill",
+              "title": "Gange og dele",
+              "emoji": "✖️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "negops",
+                "modes": [
+                  "mul",
+                  "div"
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg-blandet",
+              "kind": "mix",
+              "title": "Blandet: negative tall",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-neg-neg-pm",
+                "matte-7-neg-neg-gd"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-neg-neg-gd",
-          "kind": "skill",
-          "title": "Gange og dele",
-          "emoji": "✖️",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "negops",
-            "modes": [
-              "mul",
-              "div"
-            ]
-          },
-          "aim": 4
+          "id": "matte-7-regn2",
+          "title": "Regnerekkefølge og hoderegning",
+          "emoji": "🧮",
+          "stations": [
+            {
+              "id": "matte-7-regn2-rekkefolge-flere",
+              "kind": "skill",
+              "title": "Flere ledd",
+              "emoji": "🔢",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "twomul",
+                  "divfirst",
+                  "ltr",
+                  "mulfirst2"
+                ],
+                "sizes": [
+                  "s",
+                  "m"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-rekkefolge",
+              "kind": "skill",
+              "title": "Parenteser og regnerekkefølge",
+              "emoji": "🔢",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "paren",
+                  "paren2",
+                  "parendiv",
+                  "paren3",
+                  "twoparen"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn2-hode-lett",
+              "kind": "skill",
+              "title": "Hoderegning: tiere og hundrere",
+              "emoji": "🧠",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "multens",
+                "a": [
+                  2,
+                  5
+                ],
+                "t": [
+                  2,
+                  5
+                ],
+                "kinds": [
+                  "ten",
+                  "hundred"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-hoderegning",
+              "kind": "skill",
+              "title": "Hoderegning: store tall",
+              "emoji": "🧠",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "multens",
+                "a": [
+                  2,
+                  9
+                ],
+                "t": [
+                  2,
+                  9
+                ],
+                "kinds": [
+                  "both"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn2-blandet",
+              "kind": "mix",
+              "title": "Blandet: regnerekkefølge og hoderegning",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-regn2-rekkefolge-flere",
+                "matte-7-regn-rekkefolge",
+                "matte-7-regn2-hode-lett",
+                "matte-7-regn-hoderegning"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-neg-blandet",
-          "kind": "mix",
-          "title": "Blandet: negative tall",
-          "emoji": "🎲",
-          "from": [
-            "matte-7-neg-neg-pm",
-            "matte-7-neg-neg-gd"
+          "id": "matte-7-tekst2",
+          "title": "Forhold og prosent i tekst",
+          "emoji": "📖",
+          "stations": [
+            {
+              "id": "matte-7-tekst2-forhold-lett",
+              "kind": "skill",
+              "title": "Forhold og deling",
+              "emoji": "🍰",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "ratio",
+                  "share",
+                  "groups",
+                  "times"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst-forhold",
+              "kind": "skill",
+              "title": "Forhold og målestokk",
+              "emoji": "🗺️",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "ratio",
+                  "scale"
+                ],
+                "sizes": [
+                  "m",
+                  "l"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst-prosent-tekst",
+              "kind": "skill",
+              "title": "Prosent og brøk i tekst",
+              "emoji": "🏷️",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "discount",
+                  "pctof",
+                  "fracleft",
+                  "fracof"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst2-blandet",
+              "kind": "mix",
+              "title": "Blandet: forhold og prosent",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-tekst2-forhold-lett",
+                "matte-7-tekst-forhold",
+                "matte-7-tekst-prosent-tekst"
+              ]
+            }
           ]
         }
-      ]
+      ],
+      "gate": {
+        "id": "matte-7-e2-port",
+        "title": "Asteroidebeltet",
+        "need": 47,
+        "style": "hedge"
+      }
     },
     {
-      "id": "matte-7-regn",
-      "title": "Regning og likninger",
-      "emoji": "🧮",
-      "stations": [
+      "id": "matte-7-e3",
+      "title": "Det svarte hullet",
+      "landscape": "grotte",
+      "branches": [
         {
-          "id": "matte-7-regn-rekkefolge",
-          "kind": "skill",
-          "title": "Parenteser og regnerekkefølge",
-          "emoji": "🔢",
-          "prompt": "Regn ut (husk regnerekkefølgen)",
-          "gen": {
-            "type": "order",
-            "kinds": [
-              "paren",
-              "paren2",
-              "parendiv",
-              "paren3",
-              "twoparen"
-            ],
-            "sizes": [
-              "m"
-            ]
-          },
-          "aim": 5
+          "id": "matte-7-brok3",
+          "title": "Brøk: utfordring",
+          "emoji": "🧩",
+          "stations": [
+            {
+              "id": "matte-7-brok3-felles-nevner",
+              "kind": "skill",
+              "title": "Finn felles nevner",
+              "emoji": "🧲",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracadd2",
+                "kinds": [
+                  "lcm"
+                ],
+                "ops": [
+                  "add",
+                  "sub"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok3-forkort-stor",
+              "kind": "skill",
+              "title": "Forkort store brøker",
+              "emoji": "✂️",
+              "prompt": "Forkort",
+              "gen": {
+                "type": "fracsimp",
+                "ks": [
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok-blandede",
+              "kind": "skill",
+              "title": "Blandede tall",
+              "emoji": "🥧",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracmixed"
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok3-av-hard",
+              "kind": "skill",
+              "title": "Brøk av mengde: større nevnere",
+              "emoji": "🍕",
+              "prompt": "Brøk av mengde",
+              "gen": {
+                "type": "fracof",
+                "dens": [
+                  6,
+                  8,
+                  9,
+                  10
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-7-brok3-blandet",
+              "kind": "mix",
+              "title": "Blandet: brøk",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-brok3-felles-nevner",
+                "matte-7-brok3-forkort-stor",
+                "matte-7-brok-blandede",
+                "matte-7-brok3-av-hard"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-regn-likning",
-          "kind": "skill",
-          "title": "Likninger med to steg",
-          "emoji": "🔍",
-          "prompt": "Finn x",
-          "gen": {
-            "type": "eq",
-            "forms": [
-              "two1",
-              "two2"
-            ]
-          },
-          "aim": 5
+          "id": "matte-7-pros3",
+          "title": "Prosent: utfordring",
+          "emoji": "📊",
+          "stations": [
+            {
+              "id": "matte-7-pros3-skriv-om",
+              "kind": "skill",
+              "title": "Skriv om: alle veier",
+              "emoji": "🔄",
+              "prompt": "Skriv om",
+              "gen": {
+                "type": "pctconv",
+                "modes": [
+                  "pc2dec",
+                  "pc2frac",
+                  "frac2pc",
+                  "dec2pc"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros3-alle",
+              "kind": "skill",
+              "title": "Prosent: alle typer",
+              "emoji": "🎛️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "percent",
+                "modes": [
+                  "of100",
+                  "frac",
+                  "dec",
+                  "of"
+                ],
+                "of": [
+                  50,
+                  25,
+                  10,
+                  20
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros3-hardt",
+              "kind": "skill",
+              "title": "Prosent: 75 %, 5 % og 20 %",
+              "emoji": "☄️",
+              "prompt": "Prosent av tall",
+              "gen": {
+                "type": "percent",
+                "modes": [
+                  "of"
+                ],
+                "of": [
+                  75,
+                  5,
+                  20,
+                  1,
+                  25
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-7-pros3-blandet",
+              "kind": "mix",
+              "title": "Blandet: prosent",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-pros3-skriv-om",
+                "matte-7-pros3-alle",
+                "matte-7-pros3-hardt",
+                "matte-7-pros-hvor-mange"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-regn-hoderegning",
-          "kind": "skill",
-          "title": "Hoderegning: store tall",
-          "emoji": "🧠",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "multens",
-            "a": [
-              2,
-              9
-            ],
-            "t": [
-              2,
-              9
-            ],
-            "kinds": [
-              "both"
-            ]
-          },
-          "aim": 5
+          "id": "matte-7-des3",
+          "title": "Desimaltall: utfordring",
+          "emoji": "🚀",
+          "stations": [
+            {
+              "id": "matte-7-des3-dele-hel",
+              "kind": "skill",
+              "title": "Desimaltall : heltall",
+              "emoji": "➗",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decdiv2",
+                "modes": [
+                  "whole"
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-7-des3-gange-hundre",
+              "kind": "skill",
+              "title": "Hundredeler · heltall",
+              "emoji": "💎",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decmul",
+                "f": [
+                  2,
+                  9
+                ],
+                "dp": 2
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-7-regn-avrunding",
+              "kind": "skill",
+              "title": "Rund av desimaltall",
+              "emoji": "🎯",
+              "prompt": "Avrunding",
+              "gen": {
+                "type": "round",
+                "to": [
+                  1,
+                  0.1
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-des3-blandet",
+              "kind": "mix",
+              "title": "Blandet: desimaltall",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-des3-dele-hel",
+                "matte-7-des3-gange-hundre",
+                "matte-7-regn-avrunding",
+                "matte-7-pros-des-gange"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-regn-avrunding",
-          "kind": "skill",
-          "title": "Rund av desimaltall",
-          "emoji": "🎯",
-          "prompt": "Avrunding",
-          "gen": {
-            "type": "round",
-            "to": [
-              1,
-              0.1
-            ]
-          },
-          "aim": 5
-        }
-      ]
-    },
-    {
-      "id": "matte-7-tekst",
-      "title": "Tekst, forhold og målestokk",
-      "emoji": "📖",
-      "stations": [
-        {
-          "id": "matte-7-tekst-prosent-tekst",
-          "kind": "skill",
-          "title": "Prosent og brøk i tekst",
-          "emoji": "🏷️",
-          "prompt": "Les og regn ut",
-          "gen": {
-            "type": "story",
-            "ops": [
-              "discount",
-              "pctof",
-              "fracleft",
-              "fracof"
-            ],
-            "sizes": [
-              "m"
-            ]
-          },
-          "aim": 6
+          "id": "matte-7-neg3",
+          "title": "Negative tall: utfordring",
+          "emoji": "🌡️",
+          "stations": [
+            {
+              "id": "matte-7-neg3-alle",
+              "kind": "skill",
+              "title": "Alle regnearter med negative tall",
+              "emoji": "🌌",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "negops",
+                "modes": [
+                  "add",
+                  "sub",
+                  "mul",
+                  "div"
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-7-neg3-blandet",
+              "kind": "mix",
+              "title": "Blandet: negative tall",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-neg-neg-pm",
+                "matte-7-neg-neg-gd",
+                "matte-7-neg3-alle"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-tekst-forhold",
-          "kind": "skill",
-          "title": "Forhold og målestokk",
-          "emoji": "🗺️",
-          "prompt": "Les og regn ut",
-          "gen": {
-            "type": "story",
-            "ops": [
-              "ratio",
-              "scale"
-            ],
-            "sizes": [
-              "m",
-              "l"
-            ]
-          },
-          "aim": 6
+          "id": "matte-7-regn3",
+          "title": "Likninger og regnerekkefølge",
+          "emoji": "🧮",
+          "stations": [
+            {
+              "id": "matte-7-regn3-likning-stor",
+              "kind": "skill",
+              "title": "Finn x: alle former",
+              "emoji": "🔎",
+              "prompt": "Finn x",
+              "gen": {
+                "type": "eq",
+                "forms": [
+                  "xplus",
+                  "xminus",
+                  "minusx",
+                  "timesx",
+                  "xdiv",
+                  "divx"
+                ],
+                "max": 100
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn-likning",
+              "kind": "skill",
+              "title": "Likninger med to steg",
+              "emoji": "🔍",
+              "prompt": "Finn x",
+              "gen": {
+                "type": "eq",
+                "forms": [
+                  "two1",
+                  "two2"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn3-rekkefolge-hard",
+              "kind": "skill",
+              "title": "Parenteser: vanskelige",
+              "emoji": "🧩",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "paren3",
+                  "twoparen",
+                  "parendiv",
+                  "paren"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn3-overslag-hard",
+              "kind": "skill",
+              "title": "Overslag: store tall",
+              "emoji": "🔭",
+              "prompt": "Hvilket overslag passer best?",
+              "gen": {
+                "type": "estimate",
+                "kinds": [
+                  "mul21",
+                  "mul22",
+                  "add3",
+                  "sub3"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-7-regn3-blandet",
+              "kind": "mix",
+              "title": "Blandet: likninger og regning",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-regn3-likning-stor",
+                "matte-7-regn-likning",
+                "matte-7-regn3-rekkefolge-hard",
+                "matte-7-regn3-overslag-hard"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-7-tekst-flere-steg",
-          "kind": "skill",
-          "title": "Flere steg",
-          "emoji": "🪜",
-          "prompt": "Les og regn ut",
-          "gen": {
-            "type": "story",
-            "ops": [
-              "multi",
-              "group2",
-              "buy2",
-              "decmul",
-              "decadd"
-            ],
-            "sizes": [
-              "m"
-            ]
-          },
-          "aim": 6
+          "id": "matte-7-tekst3",
+          "title": "Tekst: utfordring",
+          "emoji": "📖",
+          "stations": [
+            {
+              "id": "matte-7-tekst-flere-steg",
+              "kind": "skill",
+              "title": "Flere steg",
+              "emoji": "🪜",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "multi",
+                  "group2",
+                  "buy2",
+                  "decmul",
+                  "decadd"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst3-des-brok",
+              "kind": "skill",
+              "title": "Tekst: desimaltall og brøk",
+              "emoji": "🛰️",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "decmul",
+                  "decadd",
+                  "decsub",
+                  "fracleft"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst3-forhold-stor",
+              "kind": "skill",
+              "title": "Forhold og målestokk: store tall",
+              "emoji": "🗺️",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "ratio",
+                  "scale",
+                  "share",
+                  "groups"
+                ],
+                "sizes": [
+                  "l"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst3-utfordring",
+              "kind": "skill",
+              "title": "Utfordring: lange tekster",
+              "emoji": "🏆",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "rest",
+                  "muladd",
+                  "discount",
+                  "group2"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-7-tekst3-blandet",
+              "kind": "mix",
+              "title": "Blandet: tekst",
+              "emoji": "🎲",
+              "from": [
+                "matte-7-tekst-flere-steg",
+                "matte-7-tekst3-des-brok",
+                "matte-7-tekst3-forhold-stor",
+                "matte-7-tekst3-utfordring"
+              ]
+            }
+          ]
         }
       ]
     }
@@ -409,32 +1386,63 @@
   "gate": {
     "id": "matte-7-port",
     "title": "Stjerneporten",
-    "need": 44
+    "need": 47,
+    "style": "portal"
   },
   "chests": [
     {
       "id": "matte-7-kiste-1",
-      "at": 9,
+      "at": 18,
       "reward": "🛸",
       "name": "Ufo"
     },
     {
+      "id": "matte-7-kiste-5",
+      "at": 36,
+      "reward": "🚀",
+      "name": "Rakett"
+    },
+    {
       "id": "matte-7-kiste-2",
-      "at": 19,
+      "at": 54,
       "reward": "👨‍🚀",
       "name": "Astronaut"
     },
     {
+      "id": "matte-7-kiste-6",
+      "at": 72,
+      "reward": "🌙",
+      "name": "Måne"
+    },
+    {
       "id": "matte-7-kiste-3",
-      "at": 31,
+      "at": 90,
       "reward": "🌠",
       "name": "Stjerneskudd"
     },
     {
+      "id": "matte-7-kiste-7",
+      "at": 108,
+      "reward": "☄️",
+      "name": "Komet"
+    },
+    {
       "id": "matte-7-kiste-4",
-      "at": 43,
+      "at": 126,
       "reward": "🪐",
       "name": "Planet"
+    },
+    {
+      "id": "matte-7-kiste-8",
+      "at": 144,
+      "reward": "🛰️",
+      "name": "Satellitt"
+    },
+    {
+      "id": "matte-7-kiste-9",
+      "at": 162,
+      "reward": "👽",
+      "name": "Romvesen"
     }
   ]
 }

@@ -18,57 +18,82 @@
 <script type="module">
 import { createMapView } from '../js/map/mapView.js';
 
-// ---------- fixture content (3 regions x ~22 stations) ----------
+// ---------- fixture content (regions x 3 legs x 3-4 branches x ~7 stations; ?old=1 = old branches-only format) ----------
 const landscapes = ['eng', 'fjell', 'grotte', 'vulkan', 'is', 'rom', 'skog'];
 const EM = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','➕','➖','✖️','➗','🔢','📏','🧮','🍕','💰'];
-const shapes = [[6,6,5,5], [5,5,4,4,4], [4,4,4,4,3,3]];
+const STYLES = ['bridge', 'cliff', 'hedge', 'castle', 'ice', 'portal'];
 const index = { version: 2, subjects: { matte: { name: 'Matte', emoji: '🔢', gem: 'safir', gemEmoji: '🔷', color: '#3d8bff' } }, regions: [] };
 const regions = [];
 const stations = new Map();
 const p = new URLSearchParams(location.search);
 const nReg = Number(p.get('regions')) || 3;
+const old = !!p.get('old');
+const LAND_LEG = [['eng', 'skog', 'fjell'], ['fjell', 'grotte', 'grotte'], ['grotte', 'vulkan', 'vulkan'], ['vulkan', 'is', 'is'], ['is', 'rom', 'rom']];
 for (let r = 1; r <= nReg; r++) {
   const id = `matte-${r}`;
   let k = 0;
-  const branches = shapes[(r - 1) % 3].map((len, b) => ({
-    id: `${id}-b${b}`, title: ['Gange', 'Pluss', 'Minus', 'Brøk', 'Tid', 'Penger'][b], emoji: '✖️',
-    stations: Array.from({ length: len }, (_, i) => {
-      const mix = i === 3 || (i === len - 1 && len > 3);
-      return { id: `${id}-b${b}-${i}`, kind: mix ? 'mix' : 'skill', title: mix ? 'Blandet' : `${(k++ % 9) + 2}-gangen`, emoji: mix ? '🎲' : EM[(b * 5 + i) % EM.length] };
+  const mkBranches = (lid, nb, len) => Array.from({ length: nb }, (_, b) => ({
+    id: `${lid}-b${b}`, title: ['Gange', 'Pluss', 'Minus', 'Brøk', 'Tid', 'Penger'][b], emoji: '✖️',
+    stations: Array.from({ length: len + (b % 2) - 1 }, (_, i) => {
+      const mix = i % 4 === 3;
+      return { id: `${lid}-b${b}-${i}`, kind: mix ? 'mix' : 'skill', title: mix ? 'Blandet' : `${(k++ % 9) + 2}-gangen`, emoji: mix ? '🎲' : EM[(b * 5 + i) % EM.length] };
     }),
   }));
   const reg = { id, subject: 'matte', grade: r + 2, title: ['Enga', 'Fjellriket', 'Gruvene', 'Vulkanen', 'Isriket'][r - 1], landscape: landscapes[(r - 1 + (Number(p.get('l')) || 0)) % 7],
-    branches, guard: { id: `${id}-vokter`, title: 'Portvokteren', emoji: '🐲' }, gate: { id: `${id}-port`, title: 'Porten', need: 40 },
-    chests: [10, 20, 28, 36].map((at, i) => ({ id: `${id}-kiste-${i}`, at, reward: ['🦜','🐉','🦄','🧙'][i], name: ['Papegøye','Drage','Enhjørning','Trollmann'][i] })) };
+    guard: { id: `${id}-vokter`, title: 'Portvokteren', emoji: '🐲' }, gate: { id: `${id}-port`, title: 'Fjellporten', need: 40, style: 'castle' },
+    chests: Array.from({ length: 9 }, (_, i) => ({ id: `${id}-kiste-${i}`, at: 6 + i * 8, reward: ['🦜','🐉','🦄','🧙','🦊','🐢','🦖','🐙','🦁'][i], name: ['Papegøye','Drage','Enhjørning','Trollmann','Rev','Skilpadde','Dino','Blekksprut','Løve'][i] })) };
+  if (old) reg.branches = mkBranches(id, 4, 6);
+  else {
+    reg.legs = [0, 1, 2].map((li) => {
+      const lid = `${id}-e${li + 1}`;
+      const lg = { id: lid, title: ['Ved elva', 'I skogen', 'Toppen'][li], landscape: LAND_LEG[(r - 1) % 5][li], branches: mkBranches(lid, 3 + (li % 2), 8) };
+      if (li < 2) lg.gate = { id: `${lid}-port`, title: ['Steinbrua', 'Klippeporten'][li], need: 30, style: STYLES[(r + li) % 4] };
+      return lg;
+    });
+    reg.branches = reg.legs.flatMap((l, li) => l.branches.map((b) => ({ ...b, leg: li, legId: l.id })));
+  }
   regions.push(reg);
   index.regions.push({ id, subject: 'matte', grade: r + 2, file: `matte/trinn-${r}.json` });
-  for (const b of branches) b.stations.forEach((s, i) => stations.set(s.id, { id: s.id, kind: s.kind, title: s.title, emoji: s.emoji, regionId: id, branchId: b.id, indexInBranch: i }));
-  stations.set(reg.guard.id, { id: reg.guard.id, kind: 'guard', title: 'Portvokteren', emoji: '🐲', regionId: id, branchId: null, indexInBranch: 0 });
+  for (const b of reg.branches) b.stations.forEach((s, i) => stations.set(s.id, { id: s.id, kind: s.kind, title: s.title, emoji: s.emoji, regionId: id, branchId: b.id, indexInBranch: i, legId: b.legId || `${id}-e1` }));
+  stations.set(reg.guard.id, { id: reg.guard.id, kind: 'guard', title: 'Portvokteren', emoji: '🐲', regionId: id, branchId: null, indexInBranch: 0, legId: old ? `${id}-e1` : `${id}-e3` });
 }
 const content = { index, regions, stations, facts: new Map() };
 
-// ---------- fixture state: first region well advanced, second just opened ----------
-const state = { v: 2, facts: {}, stations: {}, events: [], chests: [], records: { 'matte-1-b0-0:2:whack': 1420 }, settings: { daily: 3 }, playerAt: null };
-let n = 0;
-for (const b of regions[0].branches) b.stations.forEach((s, i) => {
-  if (i < 3) { state.stations[s.id] = { g: [true, i < 2, i < 1], p: { 1: 0, 2: i === 2 ? 7 : 0, 3: 0 } }; n += 1 + (i < 2) + (i < 1); }
-});
-state.stations['matte-1-b0-3'] = { g: [false, false, false], p: { 1: 4 } };
-if (p.get('open2')) { // gems enough for gate 1 -> region 2 open
-  for (const b of regions[0].branches) b.stations.forEach((s) => { state.stations[s.id] = { g: [true, true, false], p: {} }; });
-}
-state.chests = [];
-state.playerAt = p.get('open2') ? 'matte-2-b0-0' : 'matte-1-b0-3';
+// ---------- fixture state: first leg of region 1 partly done ----------
+const state = { v: 2, facts: {}, stations: {}, events: [], chests: [], records: { 'matte-1-e1-b0-0:2:whack': 1420 }, settings: { daily: 3 }, playerAt: null };
+const firstBr = regions[0].legs ? regions[0].legs[0].branches : regions[0].branches;
+for (const b of firstBr) b.stations.forEach((s, i) => { if (i < 3) state.stations[s.id] = { g: [true, i < 2, i < 1], p: { 1: 0, 2: i === 2 ? 7 : 0, 3: 0 } }; });
+const FOCUS = firstBr[0].stations[3].id;
+state.stations[FOCUS] = { g: [false, false, false], p: { 1: 4 } };
+const openAll = Number(p.get('open')) || 0;   // ?open=N : first N legs completely done (gems on every station)
+if (openAll) { let c = 0; for (const r of regions) for (const b of (r.legs ? r.legs.flatMap((l) => l.branches) : r.branches)) b.stations.forEach((s) => { if (c++ < openAll * 28) state.stations[s.id] = { g: [true, true, false], p: {} }; }); }
+state.playerAt = p.get('at') || FOCUS;
 
-// ---------- stub progress (spec §2.2 signatures) ----------
-const gemsIn = (rid) => regions.find((r) => r.id === rid).branches.flatMap((b) => b.stations).concat([{ id: regions.find((r) => r.id === rid).guard.id }])
+// ---------- stub progress (spec signatures); legStatus is optional for the map, the stub provides it ----------
+const legsOf = (r) => r.legs || [{ id: `${r.id}-e1`, branches: r.branches, gate: r.gate }];
+const gemsOfLeg = (lg, withGuard, r) => lg.branches.flatMap((b) => b.stations).concat(withGuard ? [{ id: r.guard.id }] : [])
   .reduce((a, s) => a + ((state.stations[s.id] && state.stations[s.id].g) || []).filter(Boolean).length, 0);
 const progress = {
+  legStatus(st, c, legId) {
+    for (let ri = 0; ri < regions.length; ri++) {
+      const r = regions[ri], ls = legsOf(r), li = ls.findIndex((l) => l.id === legId);
+      if (li < 0) continue;
+      const last = li === ls.length - 1;
+      const need = last ? r.gate.need : ls[li].gate.need;
+      const gems = gemsOfLeg(ls[li], last, r);
+      const total = 3 * (ls[li].branches.flatMap((b) => b.stations).length + (last ? 1 : 0));
+      const regionOpen = ri === 0 || progress.regionStatus(st, c, regions[ri - 1].id).gateOpen;
+      const open = regionOpen && (li === 0 || progress.legStatus(st, c, ls[li - 1].id).gateOpen);
+      return { open, gems, gemTotal: total, gateNeed: need, gateOpen: gems >= need, last };
+    }
+  },
   regionStatus(st, c, rid, grade) {
     const i = regions.findIndex((r) => r.id === rid), r = regions[i];
-    const gems = gemsIn(rid);
-    const total = 3 * (r.branches.flatMap((b) => b.stations).length + 1);
-    const gateOpen = gems >= r.gate.need;
+    const ls = legsOf(r);
+    const gems = ls.reduce((a, l, li) => a + gemsOfLeg(l, li === ls.length - 1, r), 0);
+    const total = ls.reduce((a, l, li) => a + 3 * (l.branches.flatMap((b) => b.stations).length + (li === ls.length - 1 ? 1 : 0)), 0);
+    const lastGems = gemsOfLeg(ls[ls.length - 1], true, r);
+    const gateOpen = ls.length === 1 ? gems >= r.gate.need : lastGems >= r.gate.need;
     const open = i === 0 || progress.regionStatus(st, c, regions[i - 1].id, grade).gateOpen;
     return { open, gems, gemTotal: total, gateNeed: r.gate.need, gateOpen };
   },
@@ -76,20 +101,20 @@ const progress = {
     const info = c.stations.get(sid);
     const rs = progress.regionStatus(st, c, info.regionId, grade);
     const s = st.stations[sid] || { g: [false, false, false], p: {} };
-    let open = rs.open;
+    let open = rs.open && progress.legStatus(st, c, info.legId).open;
     if (open && info.kind !== 'guard' && info.indexInBranch > 0) {
       const reg = regions.find((r) => r.id === info.regionId), br = reg.branches.find((b) => b.id === info.branchId);
       const prev = st.stations[br.stations[info.indexInBranch - 1].id];
       open = !!(prev && prev.g.some(Boolean));
     }
     const levelOpen = [open, open && s.g[0], open && s.g[1]];
-    return { open, gems: s.g.slice(), levelOpen, partial: s.p || {}, dueCount: sid.endsWith('-b0-1') || sid.endsWith('-b1-0') ? 3 : 0 };
+    return { open, gems: s.g.slice(), levelOpen, partial: s.p || {}, dueCount: /-b0-1$|-b1-0$/.test(sid) ? 3 : 0 };
   },
   chestStatus(st, c, rid) {
-    const r = regions.find((x) => x.id === rid), g = gemsIn(rid);
+    const r = regions.find((x) => x.id === rid), g = progress.regionStatus(st, c, rid).gems;
     return r.chests.map((ch, i) => ({ ...ch, earned: g >= ch.at, claimed: g >= ch.at && i === 0 }));
   },
-  suggestDaily() { return [{ sid: 'matte-1-b0-3', level: 1, kind: 'gem' }, { sid: 'matte-1-b1-2', level: 2, kind: 'gem' }, { sid: 'matte-1-b2-0', level: 3, kind: 'gem' }]; },
+  suggestDaily() { return [{ sid: FOCUS, level: 1, kind: 'gem' }]; },
 };
 
 const log = document.getElementById('log');
@@ -101,6 +126,7 @@ const view = createMapView(document.getElementById('map'), {
   onOpenChest: (c) => { log.textContent = 'openChest ' + c.id; console.log('openChest', c); window.__last = c; },
 });
 window.__map = { view, content, state };
+window.__frames = () => view.camera;
 </script>
 </body>
 </html>

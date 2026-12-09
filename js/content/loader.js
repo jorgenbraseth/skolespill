@@ -6,7 +6,11 @@
 // Content = { index, regions: Region[] (ordered), stations: Map<id, StationInfo>,
 //             facts: Map<factId, { fact, stationIds: string[] }> }
 // StationInfo = { id, kind: 'skill'|'mix'|'guard', title, emoji, prompt, regionId, branchId,
-//                 indexInBranch, factIds, long, answerType }
+//                 indexInBranch, factIds, long, answerType, legId, legIndex }
+// Every region is normalised to `legs: [{ id, title, landscape?, branches, gate }]` (old format with only
+// `branches` => one leg `${region.id}-e1` whose gate is region.gate; the last leg's gate is region.gate).
+// `region.branches` is the flattened list of all legs' branches, each carrying `leg` (index) and `legId`.
+// The guard belongs to the last leg. A mix station's `from` may name skill stations of any leg of its region.
 // `facts.stationIds` lists skill stations first, then mix/guard stations containing the fact.
 
 import { factsFor } from './generators.js';
@@ -27,8 +31,42 @@ function regionList(index, regionJsons) {
   return out;
 }
 
+/** Returns a copy of the region with `legs` and flattened `branches` (input objects are not mutated). */
+function normaliseRegion(r) {
+  let legs;
+  if (Array.isArray(r.legs) && r.legs.length) {
+    legs = r.legs.map((l, i) => ({ ...l, index: i, branches: l.branches || [] }));
+    const last = legs.length - 1;
+    legs.forEach((l, i) => {
+      if (i === last) l.gate = r.gate || l.gate;
+      else if (!l.gate) throw new Error(`Leg ${l.id} has no gate`);
+    });
+  } else {
+    legs = [{ id: `${r.id}-e1`, title: r.title, index: 0, branches: r.branches || [], gate: r.gate }];
+  }
+  const branches = [];
+  for (const l of legs) {
+    l.branches = l.branches.map((b) => ({ ...b, leg: l.index, legId: l.id }));
+    branches.push(...l.branches);
+  }
+  const out = { ...r, legs, branches };
+  if (!out.gate) out.gate = legs[legs.length - 1].gate;
+  return out;
+}
+
 export function buildContent(index, regionJsons) {
-  const regions = regionList(index, regionJsons);
+  const regions = regionList(index, regionJsons).map(normaliseRegion);
+  const legIds = new Set(), gateIds = new Set();
+  for (const r of regions) {
+    for (const l of r.legs) {
+      if (legIds.has(l.id)) throw new Error(`Duplicate leg id ${l.id}`);
+      legIds.add(l.id);
+      if (l.gate) {
+        if (gateIds.has(l.gate.id)) throw new Error(`Duplicate gate id ${l.gate.id}`);
+        gateIds.add(l.gate.id);
+      }
+    }
+  }
   // Order: by subject order in index.subjects, then grade.
   const subjectOrder = Object.keys(index.subjects || {});
   regions.sort((a, b) => subjectOrder.indexOf(a.subject) - subjectOrder.indexOf(b.subject) || a.grade - b.grade);
@@ -43,24 +81,26 @@ export function buildContent(index, regionJsons) {
     if (!e.stationIds.includes(sid)) e.stationIds.push(sid);
     return e.fact;
   };
-  const info = (st, region, branchId, indexInBranch, factList) => {
+  const info = (st, region, branchId, indexInBranch, factList, leg) => {
     const first = factList[0];
     return {
       id: st.id, kind: st.kind, title: st.title, emoji: st.emoji || '❓', prompt: st.prompt || DEFAULT_PROMPT,
       regionId: region.id, branchId, indexInBranch, factIds: factList.map((f) => f.id),
       long: factList.some((f) => f.long), answerType: first ? first.answerType : 'int',
+      legId: leg.id, legIndex: leg.index,
     };
   };
 
   for (const region of regions) {
     // Pass 1: skill stations.
+    const legOf = (branch) => region.legs[branch.leg];
     for (const branch of region.branches) {
       branch.stations.forEach((st, i) => {
         if (st.kind !== 'skill') return;
         if (stations.has(st.id)) throw new Error(`Duplicate station id ${st.id}`);
         const list = factsFor(st.gen).map((f) => registerFact(f, st.id));
         factsOfStation.set(st.id, list);
-        stations.set(st.id, info(st, region, branch.id, i, list));
+        stations.set(st.id, info(st, region, branch.id, i, list, legOf(branch)));
       });
     }
     const unionOf = (ids) => {
@@ -75,7 +115,7 @@ export function buildContent(index, regionJsons) {
         if (stations.has(st.id)) throw new Error(`Duplicate station id ${st.id}`);
         const list = unionOf(st.from);
         for (const f of list) registerFact(f, st.id);
-        stations.set(st.id, info(st, region, branch.id, i, list));
+        stations.set(st.id, info(st, region, branch.id, i, list, legOf(branch)));
       });
     }
     const skillIds = [];
@@ -84,7 +124,7 @@ export function buildContent(index, regionJsons) {
     if (stations.has(g.id)) throw new Error(`Duplicate station id ${g.id}`);
     const glist = unionOf(skillIds);
     for (const f of glist) registerFact(f, g.id);
-    stations.set(g.id, info({ ...g, kind: 'guard' }, region, null, -1, glist));
+    stations.set(g.id, info({ ...g, kind: 'guard' }, region, null, -1, glist, region.legs[region.legs.length - 1]));
   }
   return { index, regions, stations, facts };
 }

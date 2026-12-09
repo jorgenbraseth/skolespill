@@ -12,492 +12,1605 @@
     "Desimaltall: plassverdi, sammenligning, pluss og minus",
     "Regnerekkefølge, enkle likninger og tekstoppgaver"
   ],
-  "branches": [
+  "legs": [
     {
-      "id": "matte-5-tall",
-      "title": "Store tall",
-      "emoji": "🔢",
-      "stations": [
+      "id": "matte-5-e1",
+      "title": "Ved foten av vulkanen",
+      "landscape": "fjell",
+      "branches": [
         {
-          "id": "matte-5-tall-store",
-          "kind": "skill",
-          "title": "Store tall: siffer og verdi",
-          "emoji": "🔟",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "place",
-            "digits": [
-              5,
-              6
-            ],
-            "modes": [
-              "digit",
-              "value",
-              "count"
-            ]
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-5-tall-storre",
-          "kind": "skill",
-          "title": "Størst eller minst?",
-          "emoji": "⚖️",
-          "prompt": "Sett inn <, > eller =",
-          "gen": {
-            "type": "compare",
-            "kind": "int",
-            "digits": [
-              4,
-              5,
-              6
-            ]
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-5-tall-rund",
-          "kind": "skill",
-          "title": "Rund av",
-          "emoji": "🎯",
-          "prompt": "Avrunding",
-          "gen": {
-            "type": "round",
-            "to": [
-              10,
-              100,
-              1000
-            ],
-            "range": [
-              100,
-              99999
-            ]
-          },
-          "aim": 1
-        },
-        {
-          "id": "matte-5-tall-overslag",
-          "kind": "skill",
-          "title": "Overslag",
-          "emoji": "🔭",
-          "prompt": "Hvilket overslag passer best?",
-          "gen": {
-            "type": "estimate",
-            "kinds": [
-              "add2",
-              "sub2",
-              "add3",
-              "sub3"
-            ]
-          },
-          "aim": 2
-        },
-        {
-          "id": "matte-5-tall-blandet",
-          "kind": "mix",
-          "title": "Blandet: tall",
-          "emoji": "🎲",
-          "from": [
-            "matte-5-tall-store",
-            "matte-5-tall-storre",
-            "matte-5-tall-rund",
-            "matte-5-tall-overslag"
+          "id": "matte-5-tall",
+          "title": "Store tall",
+          "emoji": "🔢",
+          "stations": [
+            {
+              "id": "matte-5-tall-tusen",
+              "kind": "skill",
+              "title": "Tusener og hundrere",
+              "emoji": "🏔️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "place",
+                "digits": [
+                  4
+                ],
+                "modes": [
+                  "digit",
+                  "value",
+                  "count",
+                  "compose"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-storre",
+              "kind": "skill",
+              "title": "Størst eller minst?",
+              "emoji": "⚖️",
+              "prompt": "Sett inn <, > eller =",
+              "gen": {
+                "type": "compare",
+                "kind": "int",
+                "digits": [
+                  4,
+                  5
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-rund-tier",
+              "kind": "skill",
+              "title": "Rund av til tier",
+              "emoji": "🎯",
+              "prompt": "Avrunding",
+              "gen": {
+                "type": "round",
+                "to": [
+                  10
+                ],
+                "range": [
+                  10,
+                  9999
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-rund",
+              "kind": "skill",
+              "title": "Rund av: tier, hundre, tusen",
+              "emoji": "🏹",
+              "prompt": "Avrunding",
+              "gen": {
+                "type": "round",
+                "to": [
+                  10,
+                  100,
+                  1000
+                ],
+                "range": [
+                  100,
+                  99999
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-blandet",
+              "kind": "mix",
+              "title": "Blandet: tall",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-tall-tusen",
+                "matte-5-tall-storre",
+                "matte-5-tall-rund-tier",
+                "matte-5-tall-rund"
+              ]
+            }
           ]
-        }
-      ]
-    },
-    {
-      "id": "matte-5-pm",
-      "title": "Pluss og minus",
-      "emoji": "➕",
-      "stations": [
-        {
-          "id": "matte-5-pm-pluss",
-          "kind": "skill",
-          "title": "Pluss med store tall",
-          "emoji": "🌋",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "add",
-            "a": [
-              1001,
-              8999
-            ],
-            "b": [
-              101,
-              8999
-            ],
-            "cross": [
-              "no",
-              "ones",
-              "tens"
-            ],
-            "maxSum": 9999
-          },
-          "aim": 2
         },
         {
-          "id": "matte-5-pm-minus",
-          "kind": "skill",
-          "title": "Minus med store tall",
-          "emoji": "🔥",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "sub",
-            "a": [
-              1001,
-              9999
-            ],
-            "b": [
-              101,
-              8999
-            ],
-            "cross": [
-              "no",
-              "ones",
-              "tens"
-            ]
-          },
-          "aim": 2
-        }
-      ]
-    },
-    {
-      "id": "matte-5-gange",
-      "title": "Gange og dele",
-      "emoji": "✖️",
-      "stations": [
-        {
-          "id": "matte-5-gange-rep",
-          "kind": "skill",
-          "title": "Repetisjon: gangetabellen",
-          "emoji": "🔁",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "mul",
-            "a": [
-              2,
-              9
-            ],
-            "b": [
-              2,
-              9
-            ]
-          },
-          "aim": 3
-        },
-        {
-          "id": "matte-5-gange-tiere",
-          "kind": "skill",
-          "title": "Gange og dele med 10, 100, 1000",
-          "emoji": "💯",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "mul10",
-            "k": [
-              10,
-              100,
-              1000
-            ],
-            "dir": [
-              "mul",
-              "div"
-            ]
-          },
-          "aim": 3
-        },
-        {
-          "id": "matte-5-gange-to-ett",
-          "kind": "skill",
-          "title": "Gange: store tall",
-          "emoji": "🧮",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "mulbig",
-            "a": [
-              11,
-              99
-            ],
-            "b": [
-              2,
-              9
-            ],
-            "bands": 3
-          },
-          "aim": 3
-        },
-        {
-          "id": "matte-5-gange-del-store",
-          "kind": "skill",
-          "title": "Dele: store tall",
-          "emoji": "🪓",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "divbig",
-            "divisor": [
-              2,
-              9
-            ],
-            "quotient": [
-              11,
-              99
-            ],
-            "bands": 3
-          },
-          "aim": 3
-        },
-        {
-          "id": "matte-5-gange-rest",
-          "kind": "skill",
-          "title": "Dele med rest",
-          "emoji": "🧩",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "divrem",
-            "divisor": [
-              2,
-              9
-            ],
-            "quotient": [
-              2,
-              12
-            ]
-          },
-          "aim": 3
-        },
-        {
-          "id": "matte-5-gange-blandet",
-          "kind": "mix",
-          "title": "Blandet gange og dele",
-          "emoji": "🎲",
-          "from": [
-            "matte-5-gange-rep",
-            "matte-5-gange-tiere",
-            "matte-5-gange-to-ett",
-            "matte-5-gange-del-store",
-            "matte-5-gange-rest"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "matte-5-brok",
-      "title": "Brøk og desimaltall",
-      "emoji": "🧩",
-      "stations": [
-        {
-          "id": "matte-5-brok-av",
-          "kind": "skill",
-          "title": "Brøk av mengde",
-          "emoji": "🍕",
-          "prompt": "Brøk av mengde",
-          "gen": {
-            "type": "fracof",
-            "den": [
-              2,
-              6
-            ]
-          },
-          "aim": 4
-        },
-        {
-          "id": "matte-5-brok-like",
-          "kind": "skill",
-          "title": "Like store brøker",
-          "emoji": "🟰",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "fraceq",
-            "den": [
-              2,
-              6
-            ],
-            "dir": "both"
-          },
-          "aim": 4
-        },
-        {
-          "id": "matte-5-brok-storst",
-          "kind": "skill",
-          "title": "Størst brøk?",
-          "emoji": "⚖️",
-          "prompt": "Sett inn <, > eller =",
-          "gen": {
-            "type": "compare",
-            "kind": "frac"
-          },
-          "aim": 4
-        },
-        {
-          "id": "matte-5-brok-pluss",
-          "kind": "skill",
-          "title": "Brøk pluss og minus",
+          "id": "matte-5-pm",
+          "title": "Pluss og minus",
           "emoji": "➕",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "fracadd",
-            "den": [
-              3,
-              10
-            ]
-          },
-          "aim": 4
-        },
-        {
-          "id": "matte-5-brok-blandet",
-          "kind": "mix",
-          "title": "Blandet brøk",
-          "emoji": "🎲",
-          "from": [
-            "matte-5-brok-av",
-            "matte-5-brok-like",
-            "matte-5-brok-storst",
-            "matte-5-brok-pluss"
+          "stations": [
+            {
+              "id": "matte-5-pm-pluss-2",
+              "kind": "skill",
+              "title": "Pluss: tosifrede tall",
+              "emoji": "🪨",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "add",
+                "a": [
+                  21,
+                  89
+                ],
+                "b": [
+                  11,
+                  89
+                ],
+                "cross": [
+                  "no",
+                  "ones"
+                ],
+                "maxSum": 99
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-minus-2",
+              "kind": "skill",
+              "title": "Minus: tosifrede tall",
+              "emoji": "⛏️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "sub",
+                "a": [
+                  21,
+                  99
+                ],
+                "b": [
+                  11,
+                  89
+                ],
+                "cross": [
+                  "no",
+                  "ones"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-pluss-3",
+              "kind": "skill",
+              "title": "Pluss: trestifrede tall",
+              "emoji": "🧱",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "add",
+                "a": [
+                  101,
+                  899
+                ],
+                "b": [
+                  11,
+                  99
+                ],
+                "cross": [
+                  "no",
+                  "ones",
+                  "tens"
+                ],
+                "maxSum": 999
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-minus-3",
+              "kind": "skill",
+              "title": "Minus: trestifrede tall",
+              "emoji": "🪓",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "sub",
+                "a": [
+                  101,
+                  999
+                ],
+                "b": [
+                  11,
+                  99
+                ],
+                "cross": [
+                  "no",
+                  "ones",
+                  "tens"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-blandet-1",
+              "kind": "mix",
+              "title": "Blandet pluss og minus",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-pm-pluss-2",
+                "matte-5-pm-minus-2",
+                "matte-5-pm-pluss-3",
+                "matte-5-pm-minus-3"
+              ]
+            }
           ]
         },
         {
-          "id": "matte-5-brok-des",
-          "kind": "skill",
-          "title": "Desimaltall: plassverdi",
-          "emoji": "🔬",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "decplace",
-            "modes": [
-              "digit",
-              "value",
-              "compose",
-              "count"
-            ],
-            "dp": [
-              1,
-              2
-            ]
-          },
-          "aim": 5
+          "id": "matte-5-gange",
+          "title": "Gange og dele",
+          "emoji": "✖️",
+          "stations": [
+            {
+              "id": "matte-5-gange-lett",
+              "kind": "skill",
+              "title": "2-, 3-, 4-, 5- og 10-gangen",
+              "emoji": "🌱",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mul",
+                "aList": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  10
+                ],
+                "b": [
+                  1,
+                  10
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-6-7",
+              "kind": "skill",
+              "title": "6- og 7-gangen",
+              "emoji": "🐝",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mul",
+                "aList": [
+                  6,
+                  7
+                ],
+                "b": [
+                  1,
+                  10
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-8-9",
+              "kind": "skill",
+              "title": "8- og 9-gangen",
+              "emoji": "🐙",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mul",
+                "aList": [
+                  8,
+                  9
+                ],
+                "b": [
+                  1,
+                  10
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-rep",
+              "kind": "skill",
+              "title": "Repetisjon: gangetabellen",
+              "emoji": "🔁",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mul",
+                "a": [
+                  2,
+                  9
+                ],
+                "b": [
+                  2,
+                  9
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-blandet-x1",
+              "kind": "mix",
+              "title": "Blandet: gange og dele",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-gange-lett",
+                "matte-5-gange-6-7",
+                "matte-5-gange-8-9",
+                "matte-5-gange-rep"
+              ]
+            },
+            {
+              "id": "matte-5-gange-del-tabell",
+              "kind": "skill",
+              "title": "Deling i tabellen",
+              "emoji": "🍰",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "div",
+                "divisor": [
+                  2,
+                  9
+                ],
+                "quotient": [
+                  2,
+                  9
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: gange og dele",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-gange-lett",
+                "matte-5-gange-6-7",
+                "matte-5-gange-8-9",
+                "matte-5-gange-rep",
+                "matte-5-gange-del-tabell"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-5-brok-des-storst",
-          "kind": "skill",
-          "title": "Størst desimaltall?",
-          "emoji": "⚖️",
-          "prompt": "Sett inn <, > eller =",
-          "gen": {
-            "type": "compare",
-            "kind": "dec"
-          },
-          "aim": 5
+          "id": "matte-5-brok",
+          "title": "Brøk",
+          "emoji": "🍕",
+          "stations": [
+            {
+              "id": "matte-5-brok-navn",
+              "kind": "skill",
+              "title": "Brøk: teller og nevner",
+              "emoji": "🏷️",
+              "prompt": "Brøk",
+              "gen": {
+                "type": "fracname",
+                "modes": [
+                  "write",
+                  "num",
+                  "den",
+                  "unitcount"
+                ],
+                "den": [
+                  2,
+                  8
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-enhet",
+              "kind": "skill",
+              "title": "En del av mengden",
+              "emoji": "🍫",
+              "prompt": "Brøk av mengde",
+              "gen": {
+                "type": "fracof",
+                "den": [
+                  2,
+                  5
+                ],
+                "num": "unit",
+                "maxK": 6
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-like",
+              "kind": "skill",
+              "title": "Like store brøker",
+              "emoji": "🟰",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fraceq",
+                "den": [
+                  2,
+                  6
+                ],
+                "dir": "both"
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-storst",
+              "kind": "skill",
+              "title": "Størst brøk?",
+              "emoji": "⚖️",
+              "prompt": "Sett inn <, > eller =",
+              "gen": {
+                "type": "compare",
+                "kind": "frac"
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-blandet",
+              "kind": "mix",
+              "title": "Blandet brøk",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-brok-navn",
+                "matte-5-brok-enhet",
+                "matte-5-brok-like",
+                "matte-5-brok-storst"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-5-brok-des-pluss",
-          "kind": "skill",
-          "title": "Pluss med desimaltall",
-          "emoji": "🌡️",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "decop",
-            "op": "add",
-            "dp": [
-              1,
-              2
-            ],
-            "cross": [
-              "no",
-              "yes"
-            ]
-          },
-          "aim": 5
-        },
-        {
-          "id": "matte-5-brok-des-minus",
-          "kind": "skill",
-          "title": "Minus med desimaltall",
-          "emoji": "🧪",
-          "prompt": "Regn ut",
-          "gen": {
-            "type": "decop",
-            "op": "sub",
-            "dp": [
-              1,
-              2
-            ],
-            "cross": [
-              "no",
-              "yes"
-            ]
-          },
-          "aim": 5
+          "id": "matte-5-regn",
+          "title": "Regning i hverdagen",
+          "emoji": "📖",
+          "stations": [
+            {
+              "id": "matte-5-regn-tekst-pm",
+              "kind": "skill",
+              "title": "Tekst: pluss og minus",
+              "emoji": "📝",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "join",
+                  "take",
+                  "diff",
+                  "missing"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-tekst-gange",
+              "kind": "skill",
+              "title": "Tekst: gange og dele",
+              "emoji": "🛒",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "groups",
+                  "share",
+                  "packs"
+                ],
+                "sizes": [
+                  "s",
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-rekkefolge-1",
+              "kind": "skill",
+              "title": "Gange før pluss",
+              "emoji": "📏",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "mulfirst",
+                  "mulfirst2",
+                  "divfirst"
+                ],
+                "sizes": [
+                  "s",
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-likning-1",
+              "kind": "skill",
+              "title": "Finn x: pluss og minus",
+              "emoji": "🕵️",
+              "prompt": "Finn x",
+              "gen": {
+                "type": "eq",
+                "forms": [
+                  "xplus",
+                  "xminus"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: regning",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-regn-tekst-pm",
+                "matte-5-regn-tekst-gange",
+                "matte-5-regn-rekkefolge-1",
+                "matte-5-regn-likning-1"
+              ]
+            }
+          ]
         }
-      ]
+      ],
+      "gate": {
+        "id": "matte-5-e1-port",
+        "title": "Steinbrua over elva",
+        "need": 47,
+        "style": "bridge"
+      }
     },
     {
-      "id": "matte-5-regn",
-      "title": "Regneregler og tekst",
-      "emoji": "📖",
-      "stations": [
+      "id": "matte-5-e2",
+      "title": "Gjennom de varme grottene",
+      "landscape": "grotte",
+      "branches": [
         {
-          "id": "matte-5-regn-rekkefolge",
-          "kind": "skill",
-          "title": "Regnerekkefølge",
-          "emoji": "📏",
-          "prompt": "Regn ut (husk regnerekkefølgen)",
-          "gen": {
-            "type": "order",
-            "kinds": [
-              "mulfirst",
-              "mulfirst2",
-              "paren",
-              "divfirst"
-            ],
-            "sizes": [
-              "s",
-              "m"
-            ]
-          },
-          "aim": 6
+          "id": "matte-5-storetall",
+          "title": "Store tall",
+          "emoji": "🔟",
+          "stations": [
+            {
+              "id": "matte-5-tall-store",
+              "kind": "skill",
+              "title": "Store tall: siffer og verdi",
+              "emoji": "🌋",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "place",
+                "digits": [
+                  5,
+                  6
+                ],
+                "modes": [
+                  "digit",
+                  "value",
+                  "count"
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-storre-6",
+              "kind": "skill",
+              "title": "Størst: 5 og 6 siffer",
+              "emoji": "🏋️",
+              "prompt": "Sett inn <, > eller =",
+              "gen": {
+                "type": "compare",
+                "kind": "int",
+                "digits": [
+                  5,
+                  6
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-rund-store",
+              "kind": "skill",
+              "title": "Rund av: hundre, tusen, titusen",
+              "emoji": "🪃",
+              "prompt": "Avrunding",
+              "gen": {
+                "type": "round",
+                "to": [
+                  100,
+                  1000,
+                  10000
+                ],
+                "range": [
+                  1000,
+                  99999
+                ]
+              },
+              "aim": 1
+            },
+            {
+              "id": "matte-5-tall-overslag",
+              "kind": "skill",
+              "title": "Overslag",
+              "emoji": "🔭",
+              "prompt": "Hvilket overslag passer best?",
+              "gen": {
+                "type": "estimate",
+                "kinds": [
+                  "add2",
+                  "sub2",
+                  "add3",
+                  "sub3"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-tall-blandet-2",
+              "kind": "mix",
+              "title": "Blandet: store tall",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-tall-store",
+                "matte-5-tall-storre-6",
+                "matte-5-tall-rund-store",
+                "matte-5-tall-overslag",
+                "matte-5-tall-rund"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-5-regn-likning",
-          "kind": "skill",
-          "title": "Finn x",
-          "emoji": "🕵️",
-          "prompt": "Finn x",
-          "gen": {
-            "type": "eq",
-            "forms": [
-              "xplus",
-              "xminus",
-              "timesx",
-              "xdiv"
-            ]
-          },
-          "aim": 6
+          "id": "matte-5-pmstor",
+          "title": "Pluss og minus med store tall",
+          "emoji": "🔥",
+          "stations": [
+            {
+              "id": "matte-5-pm-pluss",
+              "kind": "skill",
+              "title": "Pluss med store tall",
+              "emoji": "🌋",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "add",
+                "a": [
+                  1001,
+                  8999
+                ],
+                "b": [
+                  101,
+                  8999
+                ],
+                "cross": [
+                  "no",
+                  "ones",
+                  "tens"
+                ],
+                "maxSum": 9999
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-minus",
+              "kind": "skill",
+              "title": "Minus med store tall",
+              "emoji": "🔥",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "sub",
+                "a": [
+                  1001,
+                  9999
+                ],
+                "b": [
+                  101,
+                  8999
+                ],
+                "cross": [
+                  "no",
+                  "ones",
+                  "tens"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-pluss-5",
+              "kind": "skill",
+              "title": "Pluss: femsifrede tall",
+              "emoji": "💥",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "add",
+                "a": [
+                  10001,
+                  69999
+                ],
+                "b": [
+                  1001,
+                  29999
+                ],
+                "cross": [
+                  "no",
+                  "ones",
+                  "tens"
+                ],
+                "maxSum": 99999
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-minus-5",
+              "kind": "skill",
+              "title": "Minus: femsifrede tall",
+              "emoji": "☄️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "sub",
+                "a": [
+                  10001,
+                  99999
+                ],
+                "b": [
+                  1001,
+                  69999
+                ],
+                "cross": [
+                  "no",
+                  "ones",
+                  "tens"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-blandet-2",
+              "kind": "mix",
+              "title": "Blandet: store pluss og minus",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-pm-pluss",
+                "matte-5-pm-minus",
+                "matte-5-pm-pluss-5",
+                "matte-5-pm-minus-5",
+                "matte-5-pm-minus-3"
+              ]
+            }
+          ]
         },
         {
-          "id": "matte-5-regn-tekst",
-          "kind": "skill",
-          "title": "Tekstoppgaver",
-          "emoji": "📝",
-          "prompt": "Les og regn ut",
-          "gen": {
-            "type": "story",
-            "ops": [
-              "join",
-              "take",
-              "buy2",
-              "muladd",
-              "groups",
-              "share",
-              "packs",
-              "rest",
-              "fracof",
-              "decsub"
-            ],
-            "sizes": [
-              "m"
-            ]
-          },
-          "aim": 6
+          "id": "matte-5-gange2",
+          "title": "Gange og dele med flere siffer",
+          "emoji": "🧮",
+          "stations": [
+            {
+              "id": "matte-5-gange-tiere",
+              "kind": "skill",
+              "title": "Gange og dele med 10, 100, 1000",
+              "emoji": "💯",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mul10",
+                "k": [
+                  10,
+                  100,
+                  1000
+                ],
+                "dir": [
+                  "mul",
+                  "div"
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-to-ett-lett",
+              "kind": "skill",
+              "title": "Gange: små tall først",
+              "emoji": "🌿",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mulbig",
+                "a": [
+                  11,
+                  49
+                ],
+                "b": [
+                  2,
+                  5
+                ],
+                "bands": 2
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-to-ett",
+              "kind": "skill",
+              "title": "Gange: store tall",
+              "emoji": "🧮",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mulbig",
+                "a": [
+                  11,
+                  99
+                ],
+                "b": [
+                  2,
+                  9
+                ],
+                "bands": 3
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-del-lett",
+              "kind": "skill",
+              "title": "Dele: små tall først",
+              "emoji": "✂️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "divbig",
+                "divisor": [
+                  2,
+                  5
+                ],
+                "quotient": [
+                  11,
+                  49
+                ],
+                "bands": 2
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange2-blandet-x1",
+              "kind": "mix",
+              "title": "Blandet: gange og dele med flere siffer",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-gange-tiere",
+                "matte-5-gange-to-ett-lett",
+                "matte-5-gange-to-ett",
+                "matte-5-gange-del-lett"
+              ]
+            },
+            {
+              "id": "matte-5-gange-del-store",
+              "kind": "skill",
+              "title": "Dele: store tall",
+              "emoji": "🪓",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "divbig",
+                "divisor": [
+                  2,
+                  9
+                ],
+                "quotient": [
+                  11,
+                  99
+                ],
+                "bands": 3
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-blandet-2",
+              "kind": "mix",
+              "title": "Blandet: store tall i gange og deling",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-gange-tiere",
+                "matte-5-gange-to-ett-lett",
+                "matte-5-gange-to-ett",
+                "matte-5-gange-del-lett",
+                "matte-5-gange-del-store"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-5-brok2",
+          "title": "Brøk",
+          "emoji": "🍰",
+          "stations": [
+            {
+              "id": "matte-5-brok-av",
+              "kind": "skill",
+              "title": "Brøk av mengde",
+              "emoji": "🍕",
+              "prompt": "Brøk av mengde",
+              "gen": {
+                "type": "fracof",
+                "den": [
+                  2,
+                  6
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-pluss",
+              "kind": "skill",
+              "title": "Brøk pluss og minus",
+              "emoji": "➕",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracadd",
+                "den": [
+                  3,
+                  10
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-av-store",
+              "kind": "skill",
+              "title": "Brøk av større mengder",
+              "emoji": "🍪",
+              "prompt": "Brøk av mengde",
+              "gen": {
+                "type": "fracof",
+                "den": [
+                  5,
+                  10
+                ],
+                "maxK": 9
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-desimal",
+              "kind": "skill",
+              "title": "Brøk som desimaltall",
+              "emoji": "🔄",
+              "prompt": "Skriv som desimaltall",
+              "gen": {
+                "type": "fracdec",
+                "sets": [
+                  "tenths",
+                  "common"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-brok-blandet-2",
+              "kind": "mix",
+              "title": "Blandet: brøk",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-brok-av",
+                "matte-5-brok-pluss",
+                "matte-5-brok-av-store",
+                "matte-5-brok-desimal",
+                "matte-5-brok-like"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-5-desimal",
+          "title": "Desimaltall",
+          "emoji": "🌡️",
+          "stations": [
+            {
+              "id": "matte-5-brok-des",
+              "kind": "skill",
+              "title": "Desimaltall: plassverdi",
+              "emoji": "🔬",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decplace",
+                "modes": [
+                  "digit",
+                  "value",
+                  "compose",
+                  "count"
+                ],
+                "dp": [
+                  1,
+                  2
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-brok-des-storst",
+              "kind": "skill",
+              "title": "Størst desimaltall?",
+              "emoji": "⚖️",
+              "prompt": "Sett inn <, > eller =",
+              "gen": {
+                "type": "compare",
+                "kind": "dec"
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-des-linje",
+              "kind": "skill",
+              "title": "Desimaltall på tallinja",
+              "emoji": "📐",
+              "prompt": "Hvilket tall er det?",
+              "gen": {
+                "type": "decline",
+                "modes": [
+                  "seq",
+                  "jump",
+                  "mid"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-des-rund",
+              "kind": "skill",
+              "title": "Rund av desimaltall",
+              "emoji": "🪙",
+              "prompt": "Avrunding",
+              "gen": {
+                "type": "round",
+                "to": [
+                  1
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-des-blandet-1",
+              "kind": "mix",
+              "title": "Blandet: desimaltall",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-brok-des",
+                "matte-5-brok-des-storst",
+                "matte-5-des-linje",
+                "matte-5-des-rund"
+              ]
+            }
+          ]
+        }
+      ],
+      "gate": {
+        "id": "matte-5-e2-port",
+        "title": "Svartklippen",
+        "need": 47,
+        "style": "cliff"
+      }
+    },
+    {
+      "id": "matte-5-e3",
+      "title": "Opp mot krateret",
+      "landscape": "vulkan",
+      "branches": [
+        {
+          "id": "matte-5-gange3",
+          "title": "Gange og dele: utfordringer",
+          "emoji": "🐲",
+          "stations": [
+            {
+              "id": "matte-5-gange-tiere-tall",
+              "kind": "skill",
+              "title": "Gange med hele tiere: 30 · 4",
+              "emoji": "🔟",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "multens",
+                "kinds": [
+                  "ten",
+                  "hundred"
+                ],
+                "a": [
+                  2,
+                  9
+                ],
+                "t": [
+                  2,
+                  9
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-rest",
+              "kind": "skill",
+              "title": "Dele med rest",
+              "emoji": "🧩",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "divrem",
+                "divisor": [
+                  2,
+                  9
+                ],
+                "quotient": [
+                  2,
+                  12
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-to-to",
+              "kind": "skill",
+              "title": "Gange: tosifret · tosifret",
+              "emoji": "🌶️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mulbig",
+                "a": [
+                  11,
+                  49
+                ],
+                "b": [
+                  11,
+                  29
+                ],
+                "carry": [
+                  "no",
+                  "yes"
+                ],
+                "bands": 2
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-del-tre",
+              "kind": "skill",
+              "title": "Dele: tresifret svar",
+              "emoji": "⚔️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "divbig",
+                "divisor": [
+                  2,
+                  9
+                ],
+                "quotient": [
+                  101,
+                  499
+                ],
+                "bands": 2
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange3-blandet-x1",
+              "kind": "mix",
+              "title": "Blandet: gange og dele: utfordringer",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-gange-tiere-tall",
+                "matte-5-gange-rest",
+                "matte-5-gange-to-to",
+                "matte-5-gange-del-tre"
+              ]
+            },
+            {
+              "id": "matte-5-gange-gap",
+              "kind": "skill",
+              "title": "Hva mangler? Gange",
+              "emoji": "❓",
+              "prompt": "Hva mangler?",
+              "gen": {
+                "type": "mul",
+                "form": "gap",
+                "a": [
+                  3,
+                  9
+                ],
+                "b": [
+                  3,
+                  9
+                ]
+              },
+              "aim": 3
+            },
+            {
+              "id": "matte-5-gange-blandet",
+              "kind": "mix",
+              "title": "Blandet gange og dele",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-gange-rep",
+                "matte-5-gange-tiere",
+                "matte-5-gange-to-ett",
+                "matte-5-gange-del-store",
+                "matte-5-gange-rest",
+                "matte-5-gange-to-to"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-5-store3",
+          "title": "Store tall i praksis",
+          "emoji": "🏔️",
+          "stations": [
+            {
+              "id": "matte-5-tall-overslag-gange",
+              "kind": "skill",
+              "title": "Overslag: gange og store tall",
+              "emoji": "🔮",
+              "prompt": "Hvilket overslag passer best?",
+              "gen": {
+                "type": "estimate",
+                "kinds": [
+                  "mul21",
+                  "mul22",
+                  "add3",
+                  "sub3"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-gap-pluss",
+              "kind": "skill",
+              "title": "Hva mangler? Pluss",
+              "emoji": "🧲",
+              "prompt": "Hva mangler?",
+              "gen": {
+                "type": "add",
+                "form": "gap",
+                "a": [
+                  101,
+                  899
+                ],
+                "b": [
+                  11,
+                  99
+                ],
+                "cross": [
+                  "no",
+                  "ones"
+                ],
+                "maxSum": 999
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-gap-minus",
+              "kind": "skill",
+              "title": "Hva mangler? Minus",
+              "emoji": "🕳️",
+              "prompt": "Hva mangler?",
+              "gen": {
+                "type": "sub",
+                "form": "gap",
+                "a": [
+                  101,
+                  999
+                ],
+                "b": [
+                  11,
+                  99
+                ],
+                "cross": [
+                  "no",
+                  "ones"
+                ]
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-pm-utfordring",
+              "kind": "skill",
+              "title": "Utfordring: store tall",
+              "emoji": "🏆",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "add",
+                "a": [
+                  10001,
+                  59999
+                ],
+                "b": [
+                  10001,
+                  39999
+                ],
+                "cross": [
+                  "ones",
+                  "tens"
+                ],
+                "maxSum": 99999
+              },
+              "aim": 2
+            },
+            {
+              "id": "matte-5-tall-blandet-3",
+              "kind": "mix",
+              "title": "Blandet: store tall og regning",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-tall-overslag",
+                "matte-5-pm-pluss-5",
+                "matte-5-pm-minus-5",
+                "matte-5-pm-utfordring",
+                "matte-5-tall-overslag-gange"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-5-desimal3",
+          "title": "Desimaltall: regning",
+          "emoji": "🧪",
+          "stations": [
+            {
+              "id": "matte-5-brok-des-pluss",
+              "kind": "skill",
+              "title": "Pluss med desimaltall",
+              "emoji": "🌡️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decop",
+                "op": "add",
+                "dp": [
+                  1,
+                  2
+                ],
+                "cross": [
+                  "no",
+                  "yes"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-brok-des-minus",
+              "kind": "skill",
+              "title": "Minus med desimaltall",
+              "emoji": "🧪",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decop",
+                "op": "sub",
+                "dp": [
+                  1,
+                  2
+                ],
+                "cross": [
+                  "no",
+                  "yes"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-des-tiere",
+              "kind": "skill",
+              "title": "Desimaltall ganger og delt på 10, 100",
+              "emoji": "↔️",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "mul10",
+                "dec": true,
+                "k": [
+                  10,
+                  100
+                ],
+                "dir": [
+                  "mul",
+                  "div"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-des-gange",
+              "kind": "skill",
+              "title": "Desimaltall ganger hele tall",
+              "emoji": "✨",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "decmul",
+                "dp": 1,
+                "f": [
+                  2,
+                  9
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-des-blandet-2",
+              "kind": "mix",
+              "title": "Blandet: regning med desimaltall",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-brok-des-pluss",
+                "matte-5-brok-des-minus",
+                "matte-5-des-tiere",
+                "matte-5-des-gange"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-5-brok3",
+          "title": "Brøk: utfordringer",
+          "emoji": "🧁",
+          "stations": [
+            {
+              "id": "matte-5-brok-pluss-store",
+              "kind": "skill",
+              "title": "Brøk pluss og minus: flere deler",
+              "emoji": "🍩",
+              "prompt": "Regn ut",
+              "gen": {
+                "type": "fracadd",
+                "dens": [
+                  6,
+                  8,
+                  10,
+                  12
+                ]
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-forkort",
+              "kind": "skill",
+              "title": "Forkort brøker",
+              "emoji": "✂️",
+              "prompt": "Forkort så mye du kan",
+              "gen": {
+                "type": "fracsimp"
+              },
+              "aim": 4
+            },
+            {
+              "id": "matte-5-brok-hundredeler",
+              "kind": "skill",
+              "title": "Hundredeler som desimaltall",
+              "emoji": "💎",
+              "prompt": "Skriv som desimaltall",
+              "gen": {
+                "type": "fracdec",
+                "sets": [
+                  "hundredths",
+                  "common"
+                ]
+              },
+              "aim": 5
+            },
+            {
+              "id": "matte-5-brok-blandet-3",
+              "kind": "mix",
+              "title": "Blandet: brøk og desimal",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-brok-pluss-store",
+                "matte-5-brok-forkort",
+                "matte-5-brok-hundredeler",
+                "matte-5-brok-pluss",
+                "matte-5-brok-des"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "matte-5-regn3",
+          "title": "Regneregler og tekst",
+          "emoji": "📚",
+          "stations": [
+            {
+              "id": "matte-5-regn-rekkefolge",
+              "kind": "skill",
+              "title": "Regnerekkefølge",
+              "emoji": "📏",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "mulfirst",
+                  "mulfirst2",
+                  "paren",
+                  "divfirst"
+                ],
+                "sizes": [
+                  "s",
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-parentes",
+              "kind": "skill",
+              "title": "Parenteser",
+              "emoji": "🔶",
+              "prompt": "Regn ut (husk regnerekkefølgen)",
+              "gen": {
+                "type": "order",
+                "kinds": [
+                  "paren",
+                  "paren2",
+                  "parendiv",
+                  "ltr"
+                ],
+                "sizes": [
+                  "s",
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-likning",
+              "kind": "skill",
+              "title": "Finn x",
+              "emoji": "🕵️",
+              "prompt": "Finn x",
+              "gen": {
+                "type": "eq",
+                "forms": [
+                  "xplus",
+                  "xminus",
+                  "timesx",
+                  "xdiv"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-tekst",
+              "kind": "skill",
+              "title": "Tekstoppgaver",
+              "emoji": "📝",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "join",
+                  "take",
+                  "buy2",
+                  "muladd",
+                  "groups",
+                  "share",
+                  "packs",
+                  "rest",
+                  "fracof",
+                  "decsub"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn3-blandet-x1",
+              "kind": "mix",
+              "title": "Blandet: regneregler og tekst",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-regn-rekkefolge",
+                "matte-5-regn-parentes",
+                "matte-5-regn-likning",
+                "matte-5-regn-tekst"
+              ]
+            },
+            {
+              "id": "matte-5-regn-tekst-flere",
+              "kind": "skill",
+              "title": "Tekst: flere steg",
+              "emoji": "🧠",
+              "prompt": "Les og regn ut",
+              "gen": {
+                "type": "story",
+                "ops": [
+                  "change",
+                  "times",
+                  "decadd",
+                  "buy2",
+                  "muladd"
+                ],
+                "sizes": [
+                  "m"
+                ]
+              },
+              "aim": 6
+            },
+            {
+              "id": "matte-5-regn-blandet",
+              "kind": "mix",
+              "title": "Blandet: regneregler og tekst",
+              "emoji": "🎲",
+              "from": [
+                "matte-5-regn-rekkefolge",
+                "matte-5-regn-parentes",
+                "matte-5-regn-likning",
+                "matte-5-regn-tekst",
+                "matte-5-regn-tekst-flere"
+              ]
+            }
+          ]
         }
       ]
     }
@@ -510,32 +1623,62 @@
   "gate": {
     "id": "matte-5-port",
     "title": "Lavaporten",
-    "need": 48
+    "need": 49
   },
   "chests": [
     {
       "id": "matte-5-kiste-1",
-      "at": 10,
+      "at": 18,
       "reward": "🦎",
       "name": "Øgle"
     },
     {
       "id": "matte-5-kiste-2",
-      "at": 22,
+      "at": 37,
       "reward": "🧢",
       "name": "Lavahette"
     },
     {
       "id": "matte-5-kiste-3",
-      "at": 34,
+      "at": 55,
       "reward": "🔥",
       "name": "Ildfugl"
     },
     {
       "id": "matte-5-kiste-4",
-      "at": 47,
+      "at": 74,
       "reward": "👑",
       "name": "Vulkankrone"
+    },
+    {
+      "id": "matte-5-kiste-5",
+      "at": 92,
+      "reward": "🪨",
+      "name": "Lavastein"
+    },
+    {
+      "id": "matte-5-kiste-6",
+      "at": 111,
+      "reward": "🦖",
+      "name": "Mini-dinosaur"
+    },
+    {
+      "id": "matte-5-kiste-7",
+      "at": 129,
+      "reward": "🌋",
+      "name": "Pyntevulkan"
+    },
+    {
+      "id": "matte-5-kiste-8",
+      "at": 148,
+      "reward": "🐲",
+      "name": "Dragebaby"
+    },
+    {
+      "id": "matte-5-kiste-9",
+      "at": 166,
+      "reward": "💎",
+      "name": "Ildkrystall"
     }
   ]
 }

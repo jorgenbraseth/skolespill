@@ -14,9 +14,9 @@
 // onOpenChest(chest)   chest = { id, at, reward, name, earned: true, claimed: false, ... }
 
 import { layoutMap } from './layout.js';
-import { createRenderer } from './render.js';
+import { createRenderer, sizeK, NODE_R } from './render.js';
 
-const MIN_SCALE = 0.32, MAX_SCALE = 2.2;
+const MAX_SCALE = 2.0;
 const GOALS = { 1: 10, 2: 15, 3: 15 };
 const LEVELS = [
   { n: 1, icon: '💎', name: 'Utforsk' },
@@ -64,14 +64,20 @@ export function createMapView(container, opts) {
 
   // ---------- state ----------
   let W = 300, H = 300, dpr = 1;
-  const cam = { x: layout.width / 2, y: layout.height - 400, scale: 0.9 };
-  let vs = { regions: {}, stations: {}, chests: {}, suggested: new Set(), playerAt: null, avatar: '🙂', selectedId: null };
-  let dirty = true, raf = 0, lastDraw = 0, anim = null, fling = null;
+  const cam = { x: layout.width / 2, y: layout.height - 400, scale: 1 };
+  let vs = { regions: {}, legs: {}, stations: {}, chests: {}, suggested: new Set(), playerAt: null, avatar: '🙂', selectedId: null };
+  let lastDrawMs = 0, dirty = true, raf = 0, lastDraw = 0, anim = null, fling = null;
   let sheetNode = null;      // node id the sheet shows
   let sheetState = {};       // transient sheet UI state (expanded level 2 picker)
 
   const nodeById = layout.nodeById;
   const stationList = layout.nodes.filter((n) => n.kind === 'station' || n.kind === 'guard');
+  const legById = new Map(layout.legs.map((l) => [l.id, l]));
+  const maxLegH = Math.max(1200, ...layout.legs.map((l) => l.y1 - l.y0));
+  const legNodes = new Map();
+  for (const n of stationList) (legNodes.get(n.legId) || legNodes.set(n.legId, []).get(n.legId)).push(n);
+  const legSrc = new Map();   // legId -> { need } from content (for the fallback when progress.legStatus is missing)
+  for (const r of content.regions) (r.legs || []).forEach((lg, i) => legSrc.set(lg.id, { need: i === r.legs.length - 1 ? ((r.gate || {}).need || 0) : ((lg.gate || {}).need || 0) }));
 
   // ---------- status ----------
   function currentHub() {
@@ -90,10 +96,11 @@ export function createMapView(container, opts) {
     const state = getState();
     const grade = profile.grade;
     const now = Date.now();
-    const next = { regions: {}, stations: {}, chests: {}, suggested: new Set(), playerAt: null, avatar: profile.avatar || '🙂', selectedId: vs.selectedId };
+    const next = { regions: {}, legs: {}, stations: {}, chests: {}, suggested: new Set(), playerAt: null, avatar: profile.avatar || '🙂', selectedId: vs.selectedId };
     if (!progress) {
       // not loaded yet: draw everything locked except the first region's hub
       for (const reg of layout.regions) next.regions[reg.id] = { open: reg.index === 0, gems: 0, gemTotal: 0, gateNeed: (regionOf.get(reg.id).gate || {}).need || 0, gateOpen: false };
+      for (const lg of layout.legs) next.legs[lg.id] = { open: lg.index === 0 && lg.regionId === layout.regions[0].id, gems: 0, gemTotal: 0, gateNeed: 0, gateOpen: false, last: lg.last };
       vs = next; vs.playerAt = currentHub(); return;
     }
     for (const reg of layout.regions) {
@@ -102,6 +109,25 @@ export function createMapView(container, opts) {
     }
     for (const n of stationList) next.stations[n.id] = progress.stationStatus(state, content, n.id, grade);
     try { for (const s of progress.suggestDaily(state, content, grade, now) || []) next.suggested.add(s.sid); } catch (e) { /* optional */ }
+    for (const reg of layout.regions) {
+      const rs = next.regions[reg.id];
+      const lgs = layout.legs.filter((l) => l.regionId === reg.id).sort((a, b) => a.index - b.index);
+      let prevOpen = true;
+      for (const lg of lgs) {
+        let ls = null;
+        if (typeof progress.legStatus === 'function') { try { ls = progress.legStatus(state, content, lg.id, grade); } catch (e) { ls = null; } }
+        if (!ls) {   // derive from regionStatus + station statuses
+          const ns = legNodes.get(lg.id) || [];
+          const gems = ns.reduce((a, n) => a + (next.stations[n.id].gems || []).filter(Boolean).length, 0);
+          const need = lgs.length === 1 ? rs.gateNeed : ((legSrc.get(lg.id) || {}).need || rs.gateNeed || 0);
+          const open = !!rs.open && (lg.index === 0 || prevOpen || ns.some((n) => next.stations[n.id].open));
+          ls = { open, gems: lgs.length === 1 ? rs.gems : gems, gemTotal: lgs.length === 1 ? rs.gemTotal : ns.length * 3, gateNeed: need,
+                 gateOpen: lg.last ? !!rs.gateOpen : (open && gems >= need), last: lg.last };
+        }
+        next.legs[lg.id] = ls;
+        prevOpen = !!ls.gateOpen;
+      }
+    }
     vs = next;
     vs.playerAt = (state && state.playerAt && nodeById.has(state.playerAt)) ? state.playerAt : currentHub();
   }
@@ -115,7 +141,9 @@ export function createMapView(container, opts) {
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     clampCam(); dirty = true;
   }
-  function minScale() { const fit = W / layout.width; return Math.max(MIN_SCALE, fit <= 0.6 ? fit : 0.5); }   // never show empty space beside a narrow world
+  // zoom-out is capped: about one leg fits on the screen at most, and never wider than the world
+  function minScale() { return Math.max(W / layout.width, H / (maxLegH * 1.1), 0.25); }
+  function defaultScale() { return clamp(Math.min(H / 660, W / 820), 0.58, 1.1); }
   function clampCam() {
     cam.scale = clamp(cam.scale, minScale(), MAX_SCALE);
     const hw = W / 2 / cam.scale, hh = H / 2 / cam.scale;
@@ -153,20 +181,25 @@ export function createMapView(container, opts) {
     if (animate) animateTo(x, y, sc); else { cam.x = x; cam.y = y; cam.scale = clamp(sc, minScale(), MAX_SCALE); clampCam(); dirty = true; }
   }
 
-  // Initial view: the player's hub plus the first rows of stations above it, below the chips.
+  // Initial view: close up, centred on the child's current place (a bit above the middle so the way ahead shows).
+  function focusTarget() {
+    const own = nodeById.get(vs.playerAt);
+    if (own && own.kind !== 'hub') return own;
+    // no remembered position: the first open station (lowest on the map) that has no gem yet in the current region
+    const hub = nodeById.get(currentHub());
+    if (hub) {
+      const cand = stationList.filter((n) => n.regionId === hub.regionId && vs.stations[n.id] && vs.stations[n.id].open && !(vs.stations[n.id].gems || []).some(Boolean));
+      if (cand.length) return cand.reduce((a, b) => (b.y > a.y ? b : a));
+    }
+    return own || hub;
+  }
   function focusStart(animate) {
-    const hub = nodeById.get(vs.playerAt) || nodeById.get(currentHub());
-    if (!hub) return;
-    const near = layout.nodes.filter((n) => (n.kind === 'station' || n.kind === 'hub') && n.y >= hub.y - 300 && n.y <= hub.y + 40 && Math.abs(n.x - hub.x) <= 560);
-    let x0 = hub.x, x1 = hub.x, y0 = hub.y, y1 = hub.y;
-    for (const n of near) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    const n = focusTarget();
+    if (!n) return;
+    const sc = defaultScale();
     const fa = freeArea();
-    const bw = x1 - x0 + 190, bh = y1 - y0 + 190;   // margins for discs, labels and the avatar
-    const sc = clamp(Math.min((W - 130) / bw, fa.h / bh), minScale(), 1);
-    cam.scale = sc;
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + 30;
-    cam.x = cx; cam.y = cy + (H / 2 - (fa.top + fa.h / 2)) / sc;
-    clampCam(); dirty = true;
+    const x = n.x, y = n.y - H * 0.08 / sc + (H / 2 - (fa.top + fa.h / 2)) / sc;
+    if (animate) animateTo(x, y, sc); else { cam.scale = sc; cam.x = x; cam.y = y; clampCam(); dirty = true; }
   }
 
   // ---------- drawing loop ----------
@@ -190,7 +223,10 @@ export function createMapView(container, opts) {
     // idle animation (pulses) at ~30fps, interaction at full rate
     if (!dirty && ts - lastDraw < 60) return;
     dirty = false; lastDraw = ts;
-    renderer.draw(ctx, cam, { w: W, h: H, dpr }, vs, ts);
+    const d0 = performance.now();
+    const res = renderer.draw(ctx, cam, { w: W, h: H, dpr }, vs, ts);
+    lastDrawMs = performance.now() - d0;
+    if (res && res.pending) dirty = true;
   }
 
   // ---------- input ----------
@@ -203,8 +239,9 @@ export function createMapView(container, opts) {
     const reach = Math.max(HIT_MIN_CSS / cam.scale, 0) ;
     let best = null, bestD = Infinity;
     for (const n of layout.nodes) {
-      const r = (n.kind === 'gate' ? 46 : n.kind === 'chest' ? 34 : n.kind === 'guard' ? 44 : 36);
-      const d = Math.hypot(n.x - w.x, n.y - w.y);
+      const k = sizeK(cam.scale);
+      const r = (n.kind === 'gate' ? 66 : n.kind === 'chest' ? 38 : n.kind === 'guard' ? 46 : 38) * k;
+      const d = Math.hypot(n.x - w.x, n.y - (n.kind === 'gate' ? w.y + 10 * k : w.y));
       const limit = Math.max(r, reach) + (n.kind === 'gate' ? 0 : 6);
       if (d <= limit && d / limit < bestD) { best = n; bestD = d / limit; }
     }
@@ -280,7 +317,7 @@ export function createMapView(container, opts) {
   }
   function onKey(e) {
     if (e.key === 'Escape') { if (!sheet.hidden) { closeSheet(); e.stopPropagation(); } return; }
-    const step = 80 / cam.scale;
+    const step = 120 / cam.scale;
     if (e.target !== container && e.target !== canvas) return;
     if (e.key === 'ArrowUp') cam.y -= step; else if (e.key === 'ArrowDown') cam.y += step;
     else if (e.key === 'ArrowLeft') cam.x -= step; else if (e.key === 'ArrowRight') cam.x += step;
@@ -293,7 +330,7 @@ export function createMapView(container, opts) {
     const b = e.target.closest('[data-z]');
     if (!b) return;
     const z = b.dataset.z;
-    if (z === 'me') { focus(vs.playerAt || currentHub(), true, Math.max(cam.scale, 0.8)); return; }
+    if (z === 'me') { focus((focusTarget() || {}).id || currentHub(), true, Math.max(cam.scale, defaultScale() * 0.9)); return; }
     const f = z === 'in' ? 1.35 : 1 / 1.35;
     const sc = clamp(cam.scale * f, minScale(), MAX_SCALE);
     animateTo(cam.x, cam.y, sc, 220);
@@ -335,7 +372,8 @@ export function createMapView(container, opts) {
   function prevStationTitle(n) {
     const reg = regionOf.get(n.regionId);
     if (!reg) return null;
-    for (const b of reg.branches || []) {
+    const brs = (reg.legs || []).flatMap((l) => l.branches || []);
+    for (const b of brs.length ? brs : reg.branches || []) {
       const i = (b.stations || []).findIndex((s) => s.id === n.id);
       if (i > 0) return b.stations[i - 1].title;
     }
@@ -360,10 +398,11 @@ export function createMapView(container, opts) {
       if (!st.open) {
         const prev = prevStationTitle(n);
         const rs = vs.regions[n.regionId];
-        const msg = rs && !rs.open ? 'Åpne porten før dette området først 🙂'
-          : n.kind === 'guard' ? 'Åpne området først 🙂' : `Ta en ${gem} på forrige stasjon først 🙂`;
+        const ls = vs.legs[n.legId];
+        const msg = (rs && !rs.open) || (ls && !ls.open) ? 'Åpne porten lenger ned først 🙂'
+          : n.kind === 'guard' ? 'Ta alle stasjonene først 🙂' : `Ta en ${gem} på forrige stasjon først 🙂`;
         html = header(n.emoji, n.title, '🔒') + `<p class="sm-msg">${msg}</p>` +
-          (prev && rs && rs.open ? `<p class="sm-sub">Forrige: ${esc(prev)}</p>` : '');
+          (prev && rs && rs.open && !(vs.legs[n.legId] && !vs.legs[n.legId].open) ? `<p class="sm-sub">Forrige: ${esc(prev)}</p>` : '');
       } else {
         const cards = LEVELS.map((L, i) => {
           const done = !!st.gems[i], open = !!(st.levelOpen ? st.levelOpen[i] : (i === 0 || st.gems[i - 1]));
@@ -385,14 +424,24 @@ export function createMapView(container, opts) {
           `<div class="sm-cards">${cards}</div>${picker}`;
       }
     } else if (n.kind === 'gate') {
-      const rs = vs.regions[n.regionId] || {};
-      const reg = regionOf.get(n.regionId) || {};
+      const ls = vs.legs[n.legId] || {};
+      const need = ls.gateNeed || 0, have = ls.gems || 0;
+      const lg = legById.get(n.legId);
       sheet.setAttribute('aria-label', n.title);
-      const need = rs.gateNeed || 0, have = rs.gems || 0;
-      const last = layout.regions.filter((r) => r.column === n.column).slice(-1)[0];
-      const isLast = last && last.id === n.regionId;
-      if (rs.gateOpen) html = header('🚪', n.title, '✨') + `<p class="sm-msg">Porten er åpen! 🎉${isLast ? ' Mer kommer snart 🌫️' : ''}</p>`;
-      else html = header('🚪', n.title, '🔒') + `<p class="sm-msg">Samle ${need} ${gem} for å åpne porten – du har ${have}</p>` + bar(have, need);
+      // what lies behind the gate
+      let behind = '';
+      if (lg) {
+        const nextLeg = layout.legs.find((l) => l.regionId === lg.regionId && l.index === lg.index + 1);
+        const reg = regionOf.get(lg.regionId);
+        const nextReg = layout.regions.filter((r) => r.column === lg.column).find((r) => r.index === (layout.regions.find((x) => x.id === lg.regionId) || {}).index + 1);
+        if (nextLeg) behind = nextLeg.title ? `Bak porten: ${esc(nextLeg.title)}` : 'Bak porten venter nye stasjoner';
+        else if (nextReg) behind = `Bak porten: ${esc(nextReg.title)}`;
+        else behind = 'Bak porten: mer kommer snart 🌫️';
+        void reg;
+      }
+      if (ls.gateOpen) html = header('🚪', n.title, '✨') + `<p class="sm-msg">Porten er åpen! 🎉</p>` + (behind ? `<p class="sm-sub">${behind}</p>` : '');
+      else html = header('🚪', n.title, '🔒') + `<p class="sm-msg">${have} / ${need} ${gem} i denne etappen</p>` + bar(have, need) +
+        (behind ? `<p class="sm-sub">${behind}</p>` : '');
     } else if (n.kind === 'chest') {
       const cs = vs.chests[n.id] || {};
       const reg = regionOf.get(n.regionId) || {};
@@ -489,5 +538,5 @@ export function createMapView(container, opts) {
   }
 
   function select(id) { const n = nodeById.get(id); if (n) selectNode(n); }
-  return { refresh, focus, focusStart, destroy, closeSheet, select, get camera() { return { ...cam }; }, get layout() { return layout; } };
+  return { refresh, focus, focusStart, destroy, closeSheet, select, get camera() { return { ...cam }; }, get drawMs() { return lastDrawMs; }, get layout() { return layout; } };
 }

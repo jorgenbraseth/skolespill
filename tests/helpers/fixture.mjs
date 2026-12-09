@@ -78,3 +78,30 @@ export function makeContent() {
   }
   return { index: { version: 2, subjects: {}, regions: regions.map((r) => ({ id: r.id, subject: r.subject, grade: r.grade })) }, regions, stations, facts };
 }
+
+// ---- legs fixture (real loader, real generators) ----
+// L1 (grade 1): e1 [a1 a2 a3 mixA(a1,a2)] gate 6 | e2 [b1 b2 mixB(a1,b1)] gate 4 | e3 [c1] + guard gL1, region gate 3
+// L2 (grade 2): old format (no legs): [d1 d2], guard gL2, gate 3
+const sk = (id, a) => ({ id, kind: 'skill', title: id, emoji: '*', gen: { type: 'add', a: [a, a + 2], b: [1, 3] } });
+export function makeLegsJson() {
+  const index = { version: 2, subjects: { matte: {} }, regions: [{ id: 'L1', subject: 'matte', grade: 1 }, { id: 'L2', subject: 'matte', grade: 2 }] };
+  const L1 = {
+    id: 'L1', subject: 'matte', grade: 1, title: 'Eng',
+    legs: [
+      { id: 'L1-e1', title: 'Ett', branches: [{ id: 'L1-a', title: 'A', emoji: '*', stations: [sk('a1', 1), sk('a2', 3), sk('a3', 5), { id: 'mixA', kind: 'mix', title: 'M', emoji: '*', from: ['a1', 'a2'] }] }], gate: { id: 'L1-e1-port', title: 'P1', need: 6 } },
+      { id: 'L1-e2', title: 'To', branches: [{ id: 'L1-b', title: 'B', emoji: '*', stations: [sk('b1', 7), sk('b2', 9), { id: 'mixB', kind: 'mix', title: 'M', emoji: '*', from: ['a1', 'b1'] }] }], gate: { id: 'L1-e2-port', title: 'P2', need: 4 } },
+      { id: 'L1-e3', title: 'Tre', branches: [{ id: 'L1-c', title: 'C', emoji: '*', stations: [sk('c1', 11)] }] },
+    ],
+    guard: { id: 'gL1', title: 'Vokter', emoji: 'D' },
+    gate: { id: 'L1-port', title: 'Port', need: 3 },
+    chests: [{ id: 'kL1', at: 5, reward: 'x', name: 'K' }],
+  };
+  const L2 = {
+    id: 'L2', subject: 'matte', grade: 2, title: 'Fjell',
+    branches: [{ id: 'L2-d', title: 'D', emoji: '*', stations: [sk('d1', 13), sk('d2', 15)] }],
+    guard: { id: 'gL2', title: 'Vokter 2', emoji: 'D' },
+    gate: { id: 'L2-port', title: 'Port 2', need: 3 },
+    chests: [],
+  };
+  return { index, regionJsons: [L1, L2] };
+}

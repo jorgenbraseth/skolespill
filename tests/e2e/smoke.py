@@ -7,8 +7,8 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SHOTS = '/tmp/e2e'
 VIEWPORTS = [('ipad', 1024, 768), ('phone', 568, 320), ('portrait', 768, 1024)]
-FIRST = 'matte-3-gange-2'      # first station of the gange branch
-OTHER = 'matte-3-tall-telle'   # first station of another branch
+FIRST = 'matte-3-gange-grupper'  # first station of the gange branch (leg 1)
+OTHER = 'matte-3-tall-hopp-2'   # first station of another branch (leg 1)
 THIRD = 'matte-3-pm-tiervenner'
 
 

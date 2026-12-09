@@ -370,7 +370,8 @@ test('every gen used in region files produces valid items', () => {
   const index = JSON.parse(fs.readFileSync(new URL('../content/index.json', import.meta.url), 'utf8'));
   for (const r of index.regions) {
     const region = JSON.parse(fs.readFileSync(new URL('../content/' + r.file, import.meta.url), 'utf8'));
-    for (const b of region.branches) for (const st of b.stations) {
+    const branches = region.legs ? region.legs.flatMap((l) => l.branches) : region.branches;
+    for (const b of branches) for (const st of b.stations) {
       if (st.kind !== 'skill') continue;
       const facts = runGen(st.gen, 40, st.id);
       assert.ok(facts.length >= 4, `${st.id}: only ${facts.length} facts`);
