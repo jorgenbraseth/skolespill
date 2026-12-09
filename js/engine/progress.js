@@ -204,6 +204,30 @@ export function dueFacts(state, content, now) {
   return out;
 }
 
+// ---------------------------------------------------------------- current region
+
+// Region whose grade == profile grade; above the highest region -> the highest; otherwise the
+// highest region with grade <= profile grade (or the first region).
+function gradeRegionId(content, profileGrade) {
+  const regs = content.regions;
+  if (!regs.length) return null;
+  const g = Number(profileGrade);
+  if (!Number.isFinite(g)) return regs[0].id;
+  const exact = regs.find((r) => r.grade === g);
+  if (exact) return exact.id;
+  let best = regs[0];
+  for (const r of regs) if (r.grade <= g) best = r;
+  return best.id;
+}
+
+// The child's current region: the region of state.playerAt if set, else the grade-matching region.
+export function currentRegionId(state, content, profileGrade) {
+  const at = state && state.playerAt;
+  const st = at && content.stations.get(at);
+  if (st && st.regionId) return st.regionId;
+  return gradeRegionId(content, profileGrade);
+}
+
 // ---------------------------------------------------------------- daily
 
 export function suggestDaily(state, content, profileGrade, now) {
@@ -236,8 +260,9 @@ export function suggestDaily(state, content, profileGrade, now) {
 
   // 2) continue: started stations whose next level is open and not yet earned (most recently played first)
   const cont = [];
-  // 3) new: stations without gems, the frontier of each branch in the lowest region that has any
+  // 3) new: stations without gems, the frontier of each branch in the current region (see currentRegionId)
   let newCands = [];
+  const newByRegion = new Map();
   const ix = indexOf(content);
   for (const region of content.regions) {
     const info = ix.regions.get(region.id);
@@ -262,7 +287,17 @@ export function suggestDaily(state, content, profileGrade, now) {
       if (sid && stationStatus(state, content, sid, profileGrade, now).open) regionNew.push({ sid, level: 1 });
     }
     if (!regionNew.length && guardId && !gemsOf(state, guardId).some(Boolean)) regionNew.push({ sid: guardId, level: 1 });
-    if (!newCands.length) newCands = regionNew; // lowest open region with unearned stations
+    newByRegion.set(region.id, regionNew);
+  }
+  // "new" comes from the current region first, then higher open regions, then lower ones (nearest first)
+  {
+    const regs = content.regions;
+    const cur = Math.max(0, regs.findIndex((r) => r.id === gradeRegionId(content, profileGrade)));
+    const order = [...regs.slice(cur), ...regs.slice(0, cur).reverse()];
+    for (const r of order) {
+      const c = newByRegion.get(r.id);
+      if (c && c.length) { newCands = c; break; }
+    }
   }
   cont.sort((a, b) => {
     const ua = (state.stations[a.sid] && state.stations[a.sid].u) || 0;

@@ -1,11 +1,56 @@
 {
   "version": 2,
   "subjects": {
-    "matte": { "name": "Matte", "emoji": "🔢", "gem": "safir", "gemEmoji": "🔷", "color": "#3d8bff" }
+    "matte": {
+      "name": "Matte",
+      "emoji": "🔢",
+      "gem": "safir",
+      "gemEmoji": "🔷",
+      "color": "#3d8bff"
+    }
   },
   "regions": [
-    { "id": "matte-3", "subject": "matte", "grade": 3, "file": "matte/trinn-3.json" },
-    { "id": "matte-4", "subject": "matte", "grade": 4, "file": "matte/trinn-4.json" },
-    { "id": "matte-5", "subject": "matte", "grade": 5, "file": "matte/trinn-5.json" }
+    {
+      "id": "matte-1",
+      "subject": "matte",
+      "grade": 1,
+      "file": "matte/trinn-1.json"
+    },
+    {
+      "id": "matte-2",
+      "subject": "matte",
+      "grade": 2,
+      "file": "matte/trinn-2.json"
+    },
+    {
+      "id": "matte-3",
+      "subject": "matte",
+      "grade": 3,
+      "file": "matte/trinn-3.json"
+    },
+    {
+      "id": "matte-4",
+      "subject": "matte",
+      "grade": 4,
+      "file": "matte/trinn-4.json"
+    },
+    {
+      "id": "matte-5",
+      "subject": "matte",
+      "grade": 5,
+      "file": "matte/trinn-5.json"
+    },
+    {
+      "id": "matte-6",
+      "subject": "matte",
+      "grade": 6,
+      "file": "matte/trinn-6.json"
+    },
+    {
+      "id": "matte-7",
+      "subject": "matte",
+      "grade": 7,
+      "file": "matte/trinn-7.json"
+    }
   ]
 }

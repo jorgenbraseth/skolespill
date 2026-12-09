@@ -94,7 +94,7 @@ function cleanDistractors(list, a, answerType, allowNeg) {
     const v = parseVal(d);
     if (Number.isNaN(v)) continue;
     if (answerType === 'int' && !Number.isInteger(v)) continue;
-    if (answerType === 'fraction') { const [fn, fd] = d.split('/').map(Number); if (!(fn >= 1 && fd >= 2 && fn <= fd)) continue; }
+    if (answerType === 'fraction') { const [fn, fd] = d.split('/').map(Number); if (!(fn >= 1 && fd >= 2 && fn < fd)) continue; }
     if (v < 0 && !allowNeg && !(av < 0)) continue;
     if (Math.abs(v - av) < 1e-9 || seen.has(d)) continue;
     if (out.some((o) => Math.abs(parseVal(o) - v) < 1e-9)) continue;
@@ -108,7 +108,7 @@ function cleanDistractors(list, a, answerType, allowNeg) {
 /** o: { q, a, answerType?, explain, distractors?, hint?, visual?, prompt?, long?, choices?, check, allowNeg? } */
 function build(o) {
   const answerType = o.answerType || 'int';
-  const a = String(o.a);
+  const a = typeof o.a === 'number' ? nf(o.a) : String(o.a); // U+2212 for negatives, nbsp grouping like the distractors
   const it = { q: o.q, a, answerType, explain: o.explain };
   if (o.choices) it.choices = o.choices.map(String);
   const d = cleanDistractors(o.distractors, a, answerType, o.allowNeg);
@@ -117,6 +117,7 @@ function build(o) {
   it.visual = o.visual || null;
   it.prompt = o.prompt || 'Regn ut';
   if (o.long) it.long = true;
+  if (o.accept) it.accept = o.accept.map(String);
   it._check = o.check;
   return it;
 }
@@ -269,15 +270,15 @@ function neighborFacts(g) {
         const r = n + delta[mode];
         if (r < 0 || r > hi + 100) continue;
         if (crossTest(mode, n) !== (v === 'cross')) continue;
-        const q = mode === 'next' ? `Tallet rett etter ${nf(n)}` : mode === 'prev' ? `Tallet rett før ${nf(n)}`
+        const q = mode === 'next' ? `Tallet ${g.short ? '' : 'rett '}etter ${nf(n)}` : mode === 'prev' ? `Tallet ${g.short ? '' : 'rett '}før ${nf(n)}`
           : delta[mode] > 0 ? `${Math.abs(delta[mode])} mer enn ${nf(n)}` : `${Math.abs(delta[mode])} mindre enn ${nf(n)}`;
         const sign = delta[mode] > 0 ? '+' : MINUS;
         const others = [1, -1, 10, -10, 100, -100].filter((x) => x !== delta[mode]).map((x) => n + x);
         const near = delta[mode] > 0 ? [n + 1, n + 10, n + 100] : [n - 1, n - 10, n - 100];
         return {
-          q, a: r, distractors: shuffle(near.filter((x) => x !== r)).concat(shuffle(others)),
+          q, a: r, distractors: g.short ? shuffle([n + 1, n - 1, n + 2, n - 2, n].filter((x) => x !== r && x >= 0)) : shuffle(near.filter((x) => x !== r)).concat(shuffle(others)),
           explain: `${nf(n)} ${sign} ${Math.abs(delta[mode])} = ${nf(r)}`,
-          hint: v === 'cross' ? 'Når et siffer er 9 og får 1 mer, blir det 0 og sifferet til venstre blir 1 større'
+          hint: v === 'cross' && !g.short ? 'Når et siffer er 9 og får 1 mer, blir det 0 og sifferet til venstre blir 1 større'
             : Math.abs(delta[mode]) === 1 ? 'Tell ett steg videre eller tilbake'
               : `Bare sifferet på ${Math.abs(delta[mode]) === 10 ? 'tierplassen' : 'hundreplassen'} endrer seg`,
           prompt: 'Finn tallet', check: { t: 'calc', expr: `${n} ${sign} ${Math.abs(delta[mode])}`, nums: [n] },
@@ -515,12 +516,14 @@ function placeFacts(g) {
 
 function hintAdd(a, b) {
   const x = Math.max(a, b), y = Math.min(a, b);
+  if (y < 10 && x % 10 + y === 10) return 'Tiervenner! Hvor mange mangler til 10?';
   if (y < 10 && x % 10 + y >= 10) { const t = 10 - (x % 10); return `Fyll opp til hel tier: ${nf(x)} + ${t} = ${nf(x + t)}, så ${y - t} til`; }
   if (y % 10 === 0 && y >= 10) return 'Legg til tierne først';
   if (y >= 10) return 'Legg til tierne først, så enerne';
   return 'Tell videre fra det største tallet';
 }
 function hintSub(a, b) {
+  if (b < 10 && a >= 10 && a % 10 === 0) return `Tenk: hva må legges til ${b} for å få ${nf(a)}?`;
   if (b < 10 && a >= 10 && a % 10 < b) { const t = a % 10; return `Gå ned til hel tier: ${nf(a)} − ${t} = ${nf(a - t)}, så ${b - t} til`; }
   if (b >= 10 && b % 10 === 0) return 'Trekk fra tierne først';
   if (b >= 10) return `Trekk fra ${nf(b - (b % 10))} først, så ${b % 10}`;
@@ -528,6 +531,7 @@ function hintSub(a, b) {
 }
 function explainAdd(a, b, r) {
   const x = Math.max(a, b), y = Math.min(a, b);
+  if (y < 10 && x % 10 + y === 10) return `${nf(a)} + ${nf(b)} = ${nf(r)}`;
   if (y < 10 && x % 10 + y >= 10) { const t = 10 - (x % 10); return `${nf(a)} + ${nf(b)} = ${nf(r)} (${nf(x)} + ${t} = ${nf(x + t)}, så ${y - t} til)`; }
   const parts = placeParts(b);
   if (b >= 10 && parts.length > 1) {
@@ -538,6 +542,7 @@ function explainAdd(a, b, r) {
   return `${nf(a)} + ${nf(b)} = ${nf(r)}`;
 }
 function explainSub(a, b, r) {
+  if (b < 10 && a >= 10 && a % 10 === 0) return `${nf(a)} − ${nf(b)} = ${nf(r)}, fordi ${nf(b)} + ${nf(r)} = ${nf(a)}`;
   if (b < 10 && a >= 10 && a % 10 < b) { const t = a % 10; return `${nf(a)} − ${nf(b)} = ${nf(r)} (${nf(a)} − ${t} = ${nf(a - t)}, så ${b - t} til)`; }
   const parts = placeParts(b);
   if (b >= 10 && parts.length > 1) {
@@ -608,6 +613,15 @@ function addSubItem(op, a, b, form) {
     hint: side ? 'Hvor mye ble tatt bort?' : 'Hva var det før noe ble tatt bort?', check: { t: 'eqn' } };
 }
 
+/** Optional filter for the exact (<= 20) add/sub facts: 'doubles', 'near' (neighbour doubles), 'dn' (both), 'cross' (over the ten). */
+function onlyOk(op, x, y, only) {
+  if (only === 'doubles') return x === y;
+  if (only === 'near') return Math.abs(x - y) === 1;
+  if (only === 'dn') return Math.abs(x - y) <= 1;
+  if (only === 'cross') return op === 'add' ? (x % 10) + (y % 10) >= 10 : x > 10 && (x % 10) < (y % 10);
+  return true;
+}
+
 function addSubFacts(g, op) {
   const A = range2(g.a, [1, 20]), B = range2(g.b, [1, 10]);
   const unit = g.unit || 1;
@@ -625,6 +639,7 @@ function addSubFacts(g, op) {
       if (op === 'add') { aa = Math.min(x, y); bb = Math.max(x, y); key = `add:${aa}+${bb}`; }
       else { if (y > x) continue; aa = x; bb = y; key = `sub:${aa}-${bb}`; }
       if (seen.has(key)) continue;
+      if (g.only && !onlyOk(op, x, y, g.only)) continue;
       seen.add(key);
       const r = op === 'add' ? aa + bb : aa - bb;
       const hard = op === 'add' ? (r > 10 ? 1 : 0) : (aa > 10 && aa % 10 < bb ? 1 : 0);
@@ -1052,7 +1067,7 @@ function roundFacts(g) {
         else distractors.push(dec(Math.floor(n / 100) * 100, dp, true), dec(otherWay + 10, dp, true));
         const q = `Rund av ${nStr} til nærmeste ${unitName}`;
         return { q, a: aStr, answerType: to >= 10 || to === 1 ? 'int' : 'decimal', prompt: 'Avrunding', distractors,
-          explain: `${nStr} ligger ${r === half ? 'midt mellom' : 'nærmest'} ${conv(r >= half ? up : down)}${r === half ? ': 5 eller mer runder opp' : ''}`,
+          explain: r === half ? `${nStr} ligger midt mellom ${conv(down)} og ${conv(up)}. 5 eller mer runder opp, til ${conv(up)}` : `${nStr} ligger nærmest ${conv(r >= half ? up : down)}`,
           hint: `Se på sifferet til høyre for ${unitName === 'hele tall' ? 'kommaet' : unitName + 'plassen'}: 5 eller mer runder opp, under 5 runder ned`,
           visual: to >= 10 && T <= 100 ? { type: 'numberline', from: down, to: up, start: Math.min(n, up), jumps: [] } : null,
           check: { t: 'round', n: dp ? dec(n, dp) : n, to, rounded: aStr } };
@@ -1191,7 +1206,7 @@ const tokStr = (tokens) => {
   const sym = { '+': '+', '-': MINUS, '*': DOT, '/': ':' };
   let s = '';
   tokens.forEach((t, i) => {
-    if (t === '(') s += '(';
+    if (t === '(') s += (i > 0 && tokens[i - 1] !== '(' ? ' ' : '') + '(';
     else if (t === ')') s += ')';
     else {
       const prev = tokens[i - 1];
@@ -1228,6 +1243,10 @@ function orderFacts(g) {
           case 'twomul': tokens = [a % 10 + 2, '*', b, '+', c, '*', d];
             explain = `Gange først: ${a % 10 + 2} · ${b} = ${(a % 10 + 2) * b} og ${c} · ${d} = ${c * d}, så ${(a % 10 + 2) * b + c * d}`; hint = 'Gange før pluss'; break;
           case 'parendiv': tokens = ['(', a, '+', b, ')', '/', 1]; { const s = a + b, ds = [2, 3, 4, 5].filter((x) => s % x === 0); if (!ds.length) continue; const dv = pick(ds); tokens[6] = dv; explain = `Parentes først: ${a} + ${b} = ${s}, så ${s} : ${dv} = ${s / dv}`; hint = 'Regn det som står i parentes først'; } break;
+          case 'paren3': if (c * (a + b) <= d) continue; tokens = ['(', a, '+', b, ')', '*', c, '-', d];
+            explain = `Parentes først: ${a} + ${b} = ${a + b}. Så gange: ${a + b} · ${c} = ${(a + b) * c}. Til slutt minus: ${(a + b) * c} − ${d} = ${(a + b) * c - d}`; hint = 'Parentes først, så gange, så minus'; break;
+          case 'twoparen': if (a <= b) continue; tokens = ['(', a, '-', b, ')', '*', '(', c, '+', d, ')'];
+            explain = `Parentesene først: ${a} − ${b} = ${a - b} og ${c} + ${d} = ${c + d}. Så ${a - b} · ${c + d} = ${(a - b) * (c + d)}`; hint = 'Regn ut begge parentesene først'; break;
           default: throw new Error(`order: unknown kind ${kind}`);
         }
         const correct = evalTokens(tokens, 'prec');
@@ -1361,7 +1380,7 @@ function fracDecFacts(g) {
     }
     return { q: `${ds} = ?/${d}`, a: n, prompt: 'Skriv som brøk', distractors: [d, n + 1, n - 1, v * 10], explain: `${ds} = ${n}/${d}`, hint: 'Hvor mange tideler eller hundredeler?',
       check: { t: 'fracdec', n, d } };
-  }, { answerType: 'decimal' }));
+  }, { answerType: (g.dir || 'tod') === 'tofrac' ? 'int' : 'decimal' }));
 }
 
 /* ------------------------------------------------------------------ decimals */
@@ -1554,6 +1573,7 @@ function moneyFacts(g) {
   const sizes = g.sizes || ['s'];
   const out = [];
   for (const mode of modes) for (const size of sizes) {
+    if (mode === 'change' && g.pays && g.pays.length > 1) { for (const p of g.pays) out.push(...moneyFacts({ ...g, modes: ['change'], pays: [p], sizes: [size] })); continue; }
     const big = size === 'l';
     const sampler = () => {
       if (mode === 'coins') {
@@ -1571,7 +1591,7 @@ function moneyFacts(g) {
         return null;
       }
       if (mode === 'change') {
-        const pay = big ? pick([200, 500, 1000]) : pick([20, 50, 100]);
+        const pay = g.pays ? pick(g.pays) : big ? pick([200, 500, 1000]) : pick([20, 50, 100]);
         const price = ri(big ? 101 : 3, pay - (big ? 1 : 2));
         if (price % 10 === 0 && chance(0.7)) return null;
         const ch = pay - price;
@@ -1594,7 +1614,7 @@ function moneyFacts(g) {
       }
       throw new Error(`money: unknown mode ${mode}`);
     };
-    out.push(patternFact(`money:${mode}:${size}`, sampler));
+    out.push(patternFact(`money:${mode}:${size}${g.pays && mode === 'change' ? ':p' + g.pays.join('-') : ''}`, sampler));
   }
   return compact(out);
 }
@@ -1639,7 +1659,7 @@ function twoNums(size, op) {
 const STORIES = {
   join: { sizes: ['s', 'm', 'l'], gen(size) {
     const [[N, p]] = [pick(NAMES)], [a, b] = twoNums(size, 'add'), T = pick(THINGS);
-    return { q: `${N} har ${a} ${T}. ${cap(p)} får ${b} til. Hvor mange har ${p} nå?`, a: a + b, expr: `${a} + ${b}`, nums: [a, b], dist: [Math.abs(a - b), a + b + 10, a + b - 10, a * b],
+    return { q: `${N} har ${a} ${T}. ${cap(p)} får ${b} til. Hvor mange har ${p} nå?`, a: a + b, expr: `${a} + ${b}`, nums: [a, b], dist: [Math.abs(a - b), a + b + 10, a + b - 10, a + b + 1],
       explain: `${a} + ${b} = ${a + b}`, hint: 'Får flere – legg sammen' };
   } },
   take: { sizes: ['s', 'm', 'l'], gen(size) {
@@ -1743,6 +1763,454 @@ function storyFacts(g) {
   return compact(out);
 }
 
+/* ------------------------------------------------------------------ additions for trinn 1, 2, 6 and 7 */
+
+const PC = (n) => `${n}${NBSP}%`;
+const fmtFrac = (n, d) => `${n}/${d}`;
+
+/* ---- more word problems (appended to STORIES) ---- */
+Object.assign(STORIES, {
+  discount: { sizes: ['m'], gen() {
+    let price, p;
+    do { price = pick([80, 120, 150, 200, 240, 300, 400, 500, 600, 800]); p = pick([10, 20, 25, 50]); } while ((price * p) % 100 !== 0);
+    const [item, den] = pick([['En jakke', 'den'], ['En sykkel', 'den'], ['En ball', 'den'], ['Et spill', 'det'], ['En sekk', 'den']]);
+    const off = price * p / 100, a = price - off;
+    return { q: `${item} koster ${price} kr. Nå er det ${PC(p)} avslag. Hva koster ${den} nå?`, a, expr: `${price} - ${price} · ${p} : 100`, nums: [price, p],
+      dist: [off, price + off, price - p, a + 10, a - 10], explain: `${PC(p)} av ${price} = ${off}, og ${price} − ${off} = ${a} kr`, hint: 'Finn avslaget først, og trekk det fra prisen' };
+  } },
+  group2: { sizes: ['m'], gen() {
+    const k = ri(3, 6), A = pick([79, 89, 99, 119, 129]), B = pick([25, 29, 30, 35]), a = k * (A + B);
+    return { q: `${k} venner kjøper hver en pizza til ${A} kr og en brus til ${B} kr. Hva koster alt?`, a, expr: `${k} · (${A} + ${B})`, nums: [k, A, B],
+      dist: [A + B, k * A + B, k * A, a + k, a - 10], explain: `${A} + ${B} = ${A + B} kr for hver, og ${k} · ${A + B} = ${a} kr`, hint: 'Hva koster det for én? Gang så med antall venner' };
+  } },
+  fracleft: { sizes: ['m'], gen() {
+    const [d1, d2, l] = pick([[2, 4, 4], [3, 4, 12], [2, 3, 6], [2, 5, 10], [4, 5, 20]]);
+    const W = l * ri(1, Math.floor(120 / l)), [N, p] = pick(NAMES), a = W - W / d1 - W / d2;
+    return { q: `${N} har ${W} kr. ${cap(p)} bruker 1/${d1} på is og 1/${d2} på bøker. Hvor mye har ${p} igjen?`, a, expr: `${W} - ${W} : ${d1} - ${W} : ${d2}`, nums: [W],
+      dist: [W / d1, W / d2, W - W / d1, a + 10, a - 10].filter((x) => x !== a), explain: `${W} : ${d1} = ${W / d1} og ${W} : ${d2} = ${W / d2}. ${W} − ${W / d1} − ${W / d2} = ${a} kr`, hint: 'Finn hvor mye hver del er, og trekk begge fra' };
+  } },
+  pctof: { sizes: ['m'], gen() {
+    let w, p;
+    do { p = pick([10, 20, 25, 50, 75, 5]); w = ri(2, 40) * 5; } while ((w * p) % 100 !== 0 || w > 200);
+    const T = pick(THINGS), a = w * p / 100;
+    return { q: `I en pose er det ${w} ${T}. ${PC(p)} av dem er røde. Hvor mange er røde?`, a, expr: `${w} · ${p} : 100`, nums: [w, p],
+      dist: [p, w - a, a * 2, a + 10, a / 2].filter((x) => Number.isInteger(x) && x !== a), explain: `${PC(p)} av ${w} = ${a}`, hint: p === 50 ? '50 % er halvparten' : p === 25 ? '25 % er en fjerdedel' : p === 10 ? '10 % er en tidel' : 'Finn 10 % først' };
+  } },
+  ratio: { sizes: ['m', 'l'], gen(size) {
+    const [X, Y] = pick([['gutter', 'jenter'], ['røde kuler', 'blå kuler'], ['epler', 'pærer'], ['hunder', 'katter']]);
+    const [x, y] = pick([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5]]), k = size === 'l' ? ri(7, 15) : ri(2, 6), gx = x * k, a = y * k;
+    return { q: `Forholdet mellom ${X} og ${Y} er ${x} : ${y}. Det er ${gx} ${X}. Hvor mange ${Y} er det?`, a, expr: `${gx} : ${x} · ${y}`, nums: [gx, x, y],
+      dist: [gx + a, a + 1, a - 1, gx - x + y, gx * y].filter((v) => v !== a), explain: `${gx} : ${x} = ${k}, og ${k} · ${y} = ${a}`, hint: `Hvor mange ganger går ${x} opp i ${gx}?` };
+  } },
+  scale: { sizes: ['m', 'l'], gen(size) {
+    const S = pick([100, 500, 1000, 2000]), x = size === 'l' ? ri(11, 45) : ri(2, 9), a = x * S / 100;
+    return { q: `Målestokken på et kart er 1 : ${S}. En vei er ${x} cm på kartet. Hvor mange meter er den i virkeligheten?`, a, expr: `${x} · ${S} : 100`, nums: [x, S],
+      dist: [x * S, a * 10, a / 10, x, a + x].filter((v) => Number.isInteger(v) && v !== a), explain: `1 cm på kartet er ${S} cm i virkeligheten. ${x} · ${S} = ${x * S} cm = ${a} m`, hint: '1 : 1000 betyr at 1 cm på kartet er 1000 cm i virkeligheten. 100 cm er 1 m' };
+  } },
+  multi: { sizes: ['m'], gen() {
+    const [I1, I2] = pick([['bøker', 'blyanter'], ['T-skjorter', 'capser'], ['pizzaer', 'brusflasker']]);
+    const k1 = ri(2, 5), p1 = ri(40, 99), k2 = ri(2, 6), p2 = ri(8, 25), [N, p] = pick(NAMES), a = k1 * p1 + k2 * p2;
+    return { q: `${N} kjøper ${k1} ${I1} à ${p1} kr og ${k2} ${I2} à ${p2} kr. Hvor mye betaler ${p}?`, a, expr: `${k1} · ${p1} + ${k2} · ${p2}`, nums: [k1, p1, k2, p2],
+      dist: [k1 * p1, k2 * p2, (k1 + k2) * (p1 + p2), a + 10, a - 10].filter((v) => v !== a), explain: `${k1} · ${p1} = ${k1 * p1} og ${k2} · ${p2} = ${k2 * p2}. Til sammen ${a} kr`, hint: 'Regn ut hver slags for seg, og legg sammen' };
+  } },
+  decmul: { sizes: ['m'], gen() {
+    const v = ri(15, 45), k = ri(3, 9), [N] = pick(NAMES), r = v * k;
+    return { q: `Et bånd er ${dec(v, 1)} m. ${N} trenger ${k} slike bånd. Hvor mange meter er det?`, a: dec(r, 1, true), answerType: 'decimal', expr: `${dec(v, 1)} · ${k}`, nums: [dec(v, 1), k],
+      dist: [dec(r, 2, true), dec(r * 10, 1, true), dec(r + 10, 1, true), dec(r - 10, 1, true)], explain: `${dec(v, 1)} · ${k} = ${dec(r, 1, true)} m`, hint: 'Gang som om det ikke var komma, og sett kommaet tilbake' };
+  } },
+});
+
+/* ---- count: dots/objects -> number (trinn 1) ---- */
+const COUNT_EMOJI = ['🍎', '⭐', '🐞', '🎈', '🐟', '🌼', '🐥', '🍓', '🚗', '🦋'];
+function groupsOfFive(sym, n) {
+  const parts = [];
+  for (let i = 0; i < n; i += 5) parts.push(sym.repeat(Math.min(5, n - i)));
+  return parts.join(' ');
+}
+function countFacts(g) {
+  const [lo, hi] = range2(g.range, [1, 10]);
+  const out = [];
+  for (let n = lo; n <= hi; n++) {
+    out.push(fact(`count:${n}`, () => {
+      const sym = n > 10 ? '●' : pick(COUNT_EMOJI);
+      return { q: groupsOfFive(sym, n), a: n, prompt: 'Hvor mange?', distractors: [n + 1, n - 1, n + 2, n - 2].filter((x) => x > 0),
+        explain: `Det er ${n}`, hint: 'Pek og tell: 1, 2, 3 …', visual: { type: 'dots', n }, check: { t: 'dots', n } };
+    }));
+  }
+  return out;
+}
+
+/* ---- cmpsmall: compare small numbers: pick the largest/smallest, or <, >, = ---- */
+function cmpSmallFacts(g) {
+  const [lo, hi] = range2(g.range, [0, 10]);
+  const modes = g.modes || ['more', 'less'];
+  const out = [];
+  for (const mode of modes) for (const v of mode === 'sign' ? ['near', 'far', 'same', 'small'] : ['near', 'far']) {
+    const sampler = () => {
+      for (let i = 0; i < 200; i++) {
+        const x = ri(lo, v === 'small' ? Math.min(hi, lo + 5) : hi), y = ri(lo, v === 'small' ? Math.min(hi, lo + 5) : hi), gap = Math.abs(x - y);
+        if (v === 'small') { if (gap === 0 && !chance(0.1)) continue; } else if (v === 'same' ? gap !== 0 : v === 'near' ? gap < 1 || gap > 2 : gap < 3) continue;
+        if (mode === 'sign') return cmpItem(String(x), String(y), (a) => `${x} ${a} ${y}`, 'Det største tallet kommer senere når du teller', 'Hvilket tegn passer?');
+        const big = Math.max(x, y), small = Math.min(x, y), a = mode === 'more' ? big : small;
+        return { q: `${x} eller ${y}`, a, answerType: 'choice', choices: [String(x), String(y)], prompt: mode === 'more' ? 'Hvilket er størst?' : 'Hvilket er minst?',
+          explain: `${small} er mindre enn ${big}`, hint: 'Det tallet som kommer sist når du teller, er størst', check: { t: 'cmps', x, y, mode } };
+      }
+      return null;
+    };
+    out.push(patternFact(`cmps:${mode}:${v}:${lo}-${hi}`, sampler, { answerType: 'choice' }));
+  }
+  return compact(out);
+}
+
+/* ---- coinsum: add coins (1, 5, 10, 20 kr) ---- */
+function coinSumFacts(g) {
+  const coins = (g.coins || [1, 5, 10]).slice().sort((a, b) => b - a);
+  const max = g.max || 20;
+  const [nlo, nhi] = range2(g.count, [2, 4]);
+  const out = [];
+  for (const [v, need] of [['same', 1], ['two', 2], ['three', 3]]) for (const band of ['lo', 'hi']) {
+    if (need > coins.length) continue;
+    const sampler = () => {
+      for (let i = 0; i < 300; i++) {
+        const n = ri(nlo, nhi);
+        if (n < need) continue;
+        const kinds = shuffle(coins).slice(0, need);
+        const list = [];
+        for (let k = 0; k < n; k++) list.push(k < need ? kinds[k] : pick(kinds));
+        const total = list.reduce((s, c) => s + c, 0);
+        if (total > max || total < 2 || (total <= max / 2) !== (band === 'lo')) continue;
+        list.sort((x, y) => y - x);
+        const q = list.map((c) => `${c} kr`).join(' + ');
+        if (q.length > 40) continue;
+        return { q, a: total, prompt: 'Hvor mange kroner?', distractors: [total + 1, total - 1, total + 5, total - 5, total + 10, n].filter((x) => x > 0),
+          explain: `${list.join(' + ')} = ${total} kr`, hint: 'Tell sammen. Begynn med den største mynten', check: { t: 'calc', expr: list.join(' + '), nums: list } };
+      }
+      return null;
+    };
+    out.push(patternFact(`coin:${coins.join('-')}:${v}:${band}`, sampler));
+  }
+  return compact(out);
+}
+
+/* ---- bonds: number bonds for several totals at once ---- */
+function bondsFacts(g) {
+  return (g.totals || [10]).flatMap((t) => bondFacts({ ...g, total: t }));
+}
+
+/* ---- groupmul: equal groups, repeated addition, rows (intro to multiplication) ---- */
+function groupMulFacts(g) {
+  const sizes = g.sizes || [2, 5, 10];
+  const [kl, kh] = range2(g.k, [2, 5]);
+  const modes = g.modes || ['groups', 'add', 'rows'];
+  const out = [];
+  for (const mode of modes) for (const m of sizes) {
+    out.push(fact(`grp:${mode}:${m}`, () => {
+      const k = ri(kl, kh), p = k * m;
+      const dist = [k + m, p + m, p - m, p + 1, p - 1, p + 10];
+      if (mode === 'groups') {
+        return { q: `${k} grupper med ${m}`, a: p, prompt: 'Hvor mange til sammen?', distractors: dist, explain: `${k} grupper med ${m}: ${Array(k).fill(m).join(' + ')} = ${p}`,
+          hint: `Tell ${m} om gangen`, visual: { type: 'groups', groups: k, size: m }, check: { t: 'calc', expr: `${k} · ${m}`, nums: [k, m] } };
+      }
+      if (mode === 'add') {
+        const q = Array(k).fill(m).join(' + ');
+        return { q, a: p, prompt: 'Hvor mye er det?', distractors: dist, explain: `${q} = ${p}, og det er ${k} · ${m}`, hint: `Legg til ${m} hver gang`,
+          visual: { type: 'groups', groups: k, size: m }, check: { t: 'calc', expr: q, nums: [m] } };
+      }
+      return { q: `${k} rader med ${m}`, a: p, prompt: 'Hvor mange til sammen?', distractors: dist, explain: `${k} rader med ${m}: ${Array(k).fill(m).join(' + ')} = ${p}`,
+        hint: `Tell ${m} om gangen`, visual: { type: 'array', rows: k, cols: m }, check: { t: 'calc', expr: `${k} · ${m}`, nums: [k, m] } };
+    }));
+  }
+  return out;
+}
+
+/* ---- decline: decimals on the number line (steps, +/- 0,1 or 0,01, midpoints) ---- */
+function decLineFacts(g) {
+  const modes = g.modes || ['seq', 'jump', 'mid'];
+  const out = [];
+  if (modes.includes('seq')) {
+    for (const [dp, S, id] of [[1, 1, 't1'], [1, 2, 't2'], [1, 5, 't5'], [2, 25, 'h25'], [2, 5, 'h5']]) {
+      out.push(fact(`decline:seq:${id}`, () => {
+        const top = dp === 1 ? 70 : 150;
+        let start = ri(0, top); if (dp === 2) start = Math.round(start / S) * S;
+        const b = chance(0.5) ? 2 : 3;
+        const terms = [0, 1, 2, 3, 4].map((k) => start + k * S);
+        const q = terms.map((t, k) => (k === b ? '?' : dec(t, dp))).join('; ');
+        const ans = terms[b], u = 10 ** (dp - 1);
+        return { q, a: dec(ans, dp, true), answerType: 'decimal', prompt: 'Hvilket tall mangler?', distractors: [dec(ans + u, dp, true), dec(ans - u, dp, true), dec(ans + 2 * S, dp, true), dec(ans - S, dp, true), dec(ans + 10 ** dp, dp, true)],
+          explain: `Hvert tall er ${dec(S, dp)} større enn det forrige: ${dec(terms[b - 1], dp)} + ${dec(S, dp)} = ${dec(ans, dp)}`, hint: `Hopp ${dec(S, dp)} om gangen`, check: { t: 'decseq' } };
+      }, { answerType: 'decimal' }));
+    }
+  }
+  if (modes.includes('jump')) {
+    for (const [dp, id] of [[1, 't'], [2, 'h']]) for (const up of [true, false]) {
+      out.push(fact(`decline:jump:${id}:${up ? 'up' : 'down'}`, () => {
+        let x = dp === 1 ? ri(10, 99) : ri(5, 150);
+        if (dp === 1 && chance(0.5)) x = up ? x - (x % 10) + 9 : x - (x % 10);
+        if (dp === 2 && chance(0.5)) x = up ? x - (x % 10) + 9 : Math.max(10, x - (x % 10));
+        if (!up && x < 1) x = 10;
+        const step = dp === 1 ? '0,1' : '0,01', r = up ? x + 1 : x - 1;
+        return { q: `${step} ${up ? 'mer' : 'mindre'} enn ${dec(x, dp)}`, a: dec(r, dp, true), answerType: 'decimal', prompt: 'Hvilket tall er det?',
+          distractors: [dec(up ? x - 1 : x + 1, dp, true), dec(r + (up ? 10 : -10), dp, true), dec(x + (up ? 10 : -10) , dp, true), dec(r, dp + 1, true)],
+          explain: `${dec(x, dp)} ${up ? '+' : MINUS} ${step} = ${dec(r, dp, true)}`, hint: `Hopp ${step} ${up ? 'oppover' : 'nedover'} på tallinja`,
+          check: { t: 'calc', expr: `${dec(x, dp)} ${up ? '+' : '-'} ${step}`, nums: [dec(x, dp), step] } };
+      }, { answerType: 'decimal' }));
+    }
+  }
+  if (modes.includes('mid')) {
+    out.push(fact('decline:mid:w', () => {
+      const x = ri(0, 19);
+      return { q: `Midt mellom ${x} og ${x + 1}`, a: dec(x * 10 + 5, 1, true), answerType: 'decimal', prompt: 'Hvilket tall ligger midt imellom?', distractors: [dec(x * 10 + 1, 1, true), dec(x * 10 + 9, 1, true), dec(x * 10 + 6, 1, true), String(x + 1)],
+        explain: `Midt mellom ${x} og ${x + 1} er ${dec(x * 10 + 5, 1, true)}`, hint: 'Halvparten av 1 er 0,5', check: { t: 'calc', expr: `(${x} + ${x + 1}) : 2`, nums: [x, x + 1] } };
+    }, { answerType: 'decimal' }));
+    out.push(fact('decline:mid:t', () => {
+      const x = ri(1, 89), l = dec(x, 1), r = dec(x + 1, 1);
+      return { q: `Midt mellom ${l} og ${r}`, a: dec(x * 10 + 5, 2, true), answerType: 'decimal', prompt: 'Hvilket tall ligger midt imellom?', distractors: [dec(x * 10 + 1, 2, true), dec(x * 10 + 9, 2, true), dec(x * 10 + 6, 2, true), dec(x, 1, true)],
+        explain: `${l} = ${dec(x * 10, 2)} og ${r} = ${dec(x * 10 + 10, 2)}. Midt imellom er ${dec(x * 10 + 5, 2, true)}`, hint: 'Gjør tallene om til hundredeler: 0,3 er 0,30', check: { t: 'calc', expr: `(${l} + ${r}) : 2`, nums: [l, r] } };
+    }, { answerType: 'decimal' }));
+    out.push(fact('decline:mid:t2', () => {
+      const x = ri(1, 60), k = ri(1, 4), l = dec(x, 1), r = dec(x + 2 * k, 1), m = x + k;
+      return { q: `Midt mellom ${l} og ${r}`, a: dec(m, 1, true), answerType: 'decimal', prompt: 'Hvilket tall ligger midt imellom?', distractors: [dec(m + 1, 1, true), dec(m - 1, 1, true), dec(x + 2 * k - 1, 1, true), dec(m * 10 + 5, 2, true)],
+        explain: `(${l} + ${r}) : 2 = ${dec(m, 1, true)}`, hint: 'Legg sammen og del på 2', check: { t: 'calc', expr: `(${l} + ${r}) : 2`, nums: [l, r] } };
+    }, { answerType: 'decimal' }));
+  }
+  return out;
+}
+
+/* ---- decmul2: decimal x decimal, whole x decimal ---- */
+function decMul2Facts(g) {
+  const modes = g.modes || ['dd', 'wd'];
+  const out = [];
+  for (const mode of modes) for (const band of ['s', 'l']) {
+    out.push(fact(`decmul2:${mode}:${band}`, () => {
+      if (mode === 'dd') {
+        const A = band === 's' ? ri(2, 9) : ri(11, 59), b = ri(2, 9);
+        if (A % 10 === 0) return null;
+        const P = A * b, flip = chance(0.5), l = dec(A, 1), r = dec(b, 1);
+        return { q: flip ? `${r} ${DOT} ${l}` : `${l} ${DOT} ${r}`, a: dec(P, 2, true), answerType: 'decimal', prompt: 'Regn ut',
+          distractors: [dec(P, 1, true), dec(P, 3, true), dec(P * 10, 2, true), dec(P + 1, 2, true), dec(P - 1, 2, true)],
+          explain: `${l} · ${r} = ${dec(P, 2, true)} (${A} · ${b} = ${P}, og 1 + 1 = 2 desimaler)`, hint: 'Gang som hele tall. Sett så like mange desimaler som det er til sammen i tallene', check: { t: 'expr' } };
+      }
+      const m = band === 's' ? pick([5, 15, 25]) : pick([2, 3, 4, 6, 8, 12]), w = band === 's' ? ri(2, 20) * 2 : ri(3, 40);
+      const P = w * m, flip = chance(0.5), r = dec(m, 1);
+      return { q: flip ? `${r} ${DOT} ${w}` : `${w} ${DOT} ${r}`, a: dec(P, 1, true), answerType: 'decimal', prompt: 'Regn ut',
+        distractors: [dec(P, 2, true), dec(P * 10, 1, true), dec(P, 0, true), dec(P + 1, 1, true), dec(P - 1, 1, true)],
+        explain: `${w} · ${r} = ${dec(P, 1, true)} (${w} · ${m} = ${P}, og 1 desimal)`, hint: m === 5 ? '0,5 er halvparten' : 'Gang som hele tall. Sett kommaet tilbake', check: { t: 'expr' } };
+    }, { answerType: 'decimal' }));
+  }
+  return out;
+}
+
+/* ---- decdiv2: decimal : whole, and division by a decimal ---- */
+function decDiv2Facts(g) {
+  const modes = g.modes || ['whole', 'bydec'];
+  const out = [];
+  if (modes.includes('whole')) for (const dp of [1, 2]) for (const band of ['s', 'l']) {
+    out.push(fact(`decdiv2:whole:${dp}:${band}`, () => {
+      const d = band === 's' ? ri(2, 5) : ri(6, 9), qv = dp === 1 ? ri(3, 59) : ri(5, 49), v = qv * d;
+      if (qv % 10 === 0) return null;
+      return { q: `${dec(v, dp)} : ${d}`, a: dec(qv, dp, true), answerType: 'decimal', prompt: 'Regn ut',
+        distractors: [dec(qv, dp + 1, true), dec(qv * 10, dp, true), dec(qv + 1, dp, true), dec(qv - 1, dp, true)],
+        explain: `${dec(v, dp)} : ${d} = ${dec(qv, dp, true)}, fordi ${d} · ${dec(qv, dp, true)} = ${dec(v, dp)}`, hint: `Del som om det ikke var komma: ${v} : ${d}. Sett kommaet tilbake`, check: { t: 'expr' } };
+    }, { answerType: 'decimal' }));
+  }
+  if (modes.includes('bydec')) {
+    out.push(fact('decdiv2:bydec:t', () => {
+      const t = ri(2, 9), qi = ri(2, 30), v = qi * t;
+      return { q: `${dec(v, 1)} : ${dec(t, 1)}`, a: qi, prompt: 'Regn ut', distractors: [qi * 10, Math.floor(qi / 10) || undefined, qi + 1, qi - 1, v],
+        explain: `Gang begge med 10: ${v} : ${t} = ${qi}`, hint: `Gang begge tallene med 10: ${dec(v, 1)} : ${dec(t, 1)} = ${v} : ${t}`, check: { t: 'expr' } };
+    }));
+    out.push(fact('decdiv2:bydec:w', () => {
+      const [t, s, id] = pick([[5, 10, 0.5], [2, 10, 0.2], [1, 10, 0.1], [25, 100, 0.25]]);
+      const w = ri(2, 30), a = w * s / t;
+      return { q: `${w} : ${dec(t, s === 10 ? 1 : 2, true)}`, a, prompt: 'Regn ut', distractors: [a * 10, a / 10, w + a, Math.floor(w / 2), a + 1].filter((x) => Number.isInteger(x) && x > 0),
+        explain: `Hvor mange ${dec(t, s === 10 ? 1 : 2, true)} går det i ${w}? ${w} : ${dec(t, s === 10 ? 1 : 2, true)} = ${a}`, hint: 'Gang begge tallene med 10 (eller 100) så du slipper komma', check: { t: 'expr' } };
+    }));
+  }
+  return out;
+}
+
+/* ---- negops: negative numbers, all four operations ---- */
+function negOpsFacts(g) {
+  const modes = g.modes || ['add', 'sub'];
+  const out = [];
+  const P = (x) => (x < 0 ? `(${nf(x)})` : nf(x)); // brackets around a negative second operand
+  for (const mode of modes) for (const v of ['pn', 'np', 'nn']) {
+    out.push(fact(`negops:${mode}:${v}`, () => {
+      const hi = mode === 'mul' || mode === 'div' ? 9 : 12, lo = mode === 'mul' || mode === 'div' ? 2 : 1;
+      const a = ri(lo, hi), b = ri(lo, hi), sx = v[0] === 'n' ? -1 : 1, sy = v[1] === 'n' ? -1 : 1;
+      let q, r, explain, hint, dist;
+      if (mode === 'add') {
+        const x = sx * a, y = sy * b; r = x + y; q = `${nf(x)} + ${P(y)}`;
+        explain = v === 'pn' ? `Å legge til ${nf(y)} er det samme som å trekke fra ${b}: ${a} − ${b} = ${nf(r)}` : v === 'np' ? `Fra ${nf(x)} går du ${b} til høyre: ${nf(r)}` : `Begge er negative: ${a} + ${b} = ${a + b}, så svaret er ${nf(r)}`;
+        hint = 'Tegn tallinja. Pluss: gå til høyre. Minus: gå til venstre';
+        dist = [a + b, -(a + b), Math.abs(a - b), -Math.abs(a - b), r + 1, r - 1];
+      } else if (mode === 'sub') {
+        const x = sx * a, y = sy * b; r = x - y; q = `${nf(x)} ${MINUS} ${P(y)}`;
+        explain = v === 'pn' ? `Å trekke fra ${nf(y)} er det samme som å legge til ${b}: ${a} + ${b} = ${nf(r)}` : v === 'np' ? `Fra ${nf(x)} går du ${b} til venstre: ${nf(r)}` : `Å trekke fra ${nf(y)} er å legge til ${b}: ${nf(x)} + ${b} = ${nf(r)}`;
+        hint = v === 'np' ? 'Minus: gå til venstre på tallinja' : 'Å trekke fra et negativt tall er det samme som å legge til';
+        dist = [a + b, -(a + b), Math.abs(a - b), -Math.abs(a - b), r + 1, r - 1];
+      } else if (mode === 'mul') {
+        const x = sx * a, y = sy * b; r = x * y; q = `${nf(x)} ${DOT} ${P(y)}`;
+        explain = `${a} · ${b} = ${a * b}. ${v === 'nn' ? 'Like fortegn gir pluss' : 'Ulike fortegn gir minus'}, så svaret er ${nf(r)}`;
+        hint = 'Like fortegn gir pluss. Ulike fortegn gir minus'; dist = [-r, a + b, -(a + b), r + a, r - b];
+      } else {
+        const x = sx * a * b, y = sy * b; r = x / y; q = `${nf(x)} : ${P(y)}`;
+        explain = `${a * b} : ${b} = ${a}. ${v === 'nn' ? 'Like fortegn gir pluss' : 'Ulike fortegn gir minus'}, så svaret er ${nf(r)}`;
+        hint = 'Like fortegn gir pluss. Ulike fortegn gir minus'; dist = [-r, a * b, a + b, r + 1, r - 1];
+      }
+      return { q, a: r, prompt: 'Regn ut', allowNeg: true, distractors: dist.filter((x) => x !== r), explain, hint, check: { t: 'expr' } };
+    }));
+  }
+  return out;
+}
+
+/* ---- pctconv: percent -> decimal / fraction ---- */
+function pctConvFacts(g) {
+  const out = [];
+  const modes = g.modes || ['pc2dec', 'pc2frac'];
+  if (modes.includes('frac2pc')) {
+    const sets = { s: [[1, 2, 50], [1, 4, 25], [3, 4, 75], [1, 5, 20], [2, 5, 40], [3, 5, 60], [4, 5, 80], [1, 10, 10], [3, 10, 30], [7, 10, 70], [9, 10, 90]], l: [[1, 20, 5], [3, 20, 15], [7, 20, 35], [1, 25, 4], [3, 25, 12], [9, 25, 36], [13, 20, 65], [17, 20, 85]] };
+    for (const id of ['s', 'l']) out.push(fact(`pctconv:frac2pc:${id}`, () => {
+      const [n, d, p] = pick(sets[id]);
+      return { q: `${n}/${d} = ?${NBSP}%`, a: p, prompt: 'Skriv som prosent', distractors: [n * 10, d, 100 - p, p + 10, p - 10, n * d].filter((x) => x > 0), explain: `${n}/${d} = ${p}/100 = ${p} %`,
+        hint: `Gjør nevneren til 100: ${d} · ${100 / d} = 100`, check: { t: 'pctconv', mode: 'frac2pc', p, n, d } };
+    }));
+  }
+  if (modes.includes('dec2pc')) for (const [id, pool] of [['lo', [5, 8, 12, 15, 20, 25, 30, 35, 40, 45]], ['hi', [50, 55, 60, 65, 70, 75, 80, 85, 90, 95]]]) {
+    out.push(fact(`pctconv:dec2pc:${id}`, () => {
+      const p = pick(pool);
+      return { q: `${dec(p, 2)} = ?${NBSP}%`, a: p, prompt: 'Skriv som prosent', distractors: [p / 10 | 0, p * 10, 100 - p, p + 10, p - 5].filter((x) => x > 0),
+        explain: `${dec(p, 2)} = ${p}/100 = ${p} %`, hint: 'Flytt kommaet to plasser til høyre', check: { t: 'pctconv', mode: 'dec2pc', p } };
+    }));
+  }
+  if (modes.includes('pc2dec')) for (const [id, pool] of [['lo', [5, 10, 15, 20, 25, 30, 35, 40, 45]], ['hi', [50, 55, 60, 65, 70, 75, 80, 90, 95]], ['small', [1, 2, 3, 4, 6, 7, 8, 9]]]) {
+    out.push(fact(`pctconv:pc2dec:${id}`, () => {
+      const p = pick(pool);
+      return { q: `${PC(p)} = ?`, a: dec(p, 2, true), answerType: 'decimal', prompt: 'Skriv som desimaltall', distractors: [dec(p, 1, true), dec(p, 3, true), dec(p * 10, 2, true), String(p)],
+        explain: `${PC(p)} = ${p}/100 = ${dec(p, 2, true)}`, hint: 'Prosent er hundredeler: del på 100 (flytt kommaet to plasser til venstre)', check: { t: 'pctconv', mode: 'pc2dec', p } };
+    }, { answerType: 'decimal' }));
+  }
+  if (modes.includes('pc2frac')) {
+    const sets = { s: [[50, 1, 2], [25, 1, 4], [75, 3, 4], [20, 1, 5], [40, 2, 5], [60, 3, 5], [80, 4, 5]], t: [[10, 1, 10], [30, 3, 10], [70, 7, 10], [90, 9, 10]] };
+    for (const id of ['s', 't']) out.push(fact(`pctconv:pc2frac:${id}`, () => {
+      const [p, n, d] = pick(sets[id]);
+      return { q: `${PC(p)} = ?/${d}`, a: n, prompt: 'Skriv som brøk', distractors: [d, n + 1, n - 1, p, d - n].filter((x) => x > 0), explain: `${PC(p)} = ${p}/100 = ${n}/${d}`,
+        hint: 'Skriv som hundredeler, og forkort', check: { t: 'pctconv', mode: 'pc2frac', p, n, d } };
+    }));
+  }
+  return out;
+}
+
+/* ---- pctpart: what percent is a part of a whole ---- */
+function pctPartFacts() {
+  return [['w50', [50]], ['w20', [20, 10]], ['w25', [25]], ['w200', [200, 40]]].map(([id, ws]) => fact(`pctpart:${id}`, () => {
+    for (let i = 0; i < 200; i++) {
+      const w = pick(ws), p = ri(4, 96);
+      if ((w * p) % 100 !== 0) continue;
+      const part = w * p / 100;
+      return { q: `${part} av ${w} = ?${NBSP}%`, a: p, prompt: 'Hvor mange prosent?', distractors: [100 - p, part, p + 10, p - 10, w - part].filter((x) => x > 0),
+        explain: `${part}/${w} = ${p}/100 = ${p} %`, hint: 'Gjør nevneren til 100', check: { t: 'calc', expr: `${part} : ${w} · 100`, nums: [part, w] } };
+    }
+    return null;
+  }));
+}
+
+/* ---- fracadd2: add/subtract fractions with different denominators ---- */
+const lcm = (a, b) => (a * b) / gcd(a, b);
+function fracAdd2Facts(g) {
+  const kinds = g.kinds || ['mult'];
+  const ops = g.ops || ['add', 'sub'];
+  const out = [];
+  for (const kind of kinds) for (const op of ops) for (const d1 of [2, 3, 4, 5]) {
+    const sampler = () => {
+      for (let i = 0; i < 300; i++) {
+        let dA = d1, dB;
+        if (kind === 'mult') dB = d1 * ri(2, Math.floor(10 / d1));
+        else { dB = ri(d1 + 1, 9); if (dB % d1 === 0) continue; }
+        const x = ri(1, dA - 1), y = ri(1, dB - 1), D = lcm(dA, dB);
+        let [fa, fb, na, nb2] = [dA, dB, x, y];
+        if (chance(0.5)) [fa, fb, na, nb2] = [dB, dA, y, x];
+        const xs = na * (D / fa), ys = nb2 * (D / fb), r = op === 'add' ? xs + ys : xs - ys;
+        if (r <= 0 || r >= D || gcd(r, D) !== 1) continue;
+        const sym = op === 'add' ? '+' : MINUS;
+        return { q: `${na}/${fa} ${sym} ${nb2}/${fb}`, a: `${r}/${D}`, answerType: 'fraction', prompt: 'Regn ut',
+          distractors: [`${r}/${fa + fb}`, op === 'add' ? `${na + nb2}/${fa + fb}` : `${Math.abs(na - nb2) || 1}/${Math.abs(fa - fb) || 2}`, `${r + 1}/${D}`, `${r - 1}/${D}`, `${r}/${D + 1}`],
+          explain: `Felles nevner er ${D}: ${xs}/${D} ${sym} ${ys}/${D} = ${r}/${D}`, hint: `Utvid brøkene så nevnerne blir like (${D}). Regn så bare med tellerne`,
+          check: { t: 'fracadd2', na, fa, nb: nb2, fb, op } };
+      }
+      return null;
+    };
+    out.push(patternFact(`fracadd2:${kind}:${op}:${d1}`, sampler, { answerType: 'fraction' }));
+  }
+  return compact(out);
+}
+
+/* ---- fracmixed: mixed numbers and improper fractions (integer answers) ---- */
+function fracMixedFacts(g) {
+  const modes = g.modes || ['impr', 'whole', 'rest'];
+  const out = [];
+  for (const mode of modes) for (const [band, dl, dh] of [['s', 2, 4], ['l', 5, 10]]) {
+    out.push(fact(`fracmix:${mode}:${band}`, () => {
+      const d = ri(dl, dh), w = ri(1, 5), n = ri(1, d - 1), top = w * d + n;
+      if (mode === 'impr') return { q: `${w} og ${n}/${d} = ?/${d}`, a: top, prompt: 'Hva er telleren?', distractors: [w + n, w * n, n, w * d, top + d, top - 1],
+        explain: `${w} hele = ${w * d}/${d}, og ${w * d} + ${n} = ${top}. Altså ${top}/${d}`, hint: `Hvor mange ${d}-deler er ${w} hele? Legg til ${n} til`, check: { t: 'fracmix', mode, w, n, d, top } };
+      if (mode === 'whole') return { q: `${top}/${d}`, a: w, prompt: 'Hvor mange hele er det i brøken?', distractors: [n, w + 1, w - 1, d, top - d].filter((x) => x > 0),
+        explain: `${top} : ${d} = ${w} (rest ${n}), så det er ${w} hele og ${n}/${d} til`, hint: `Hvor mange ganger går ${d} opp i ${top}?`, check: { t: 'fracmix', mode, w, n, d, top } };
+      return { q: `${top}/${d} = ${w} og ?/${d}`, a: n, prompt: 'Hva mangler?', distractors: [d - n, w, n + 1, n - 1, top - d].filter((x) => x > 0),
+        explain: `${top} − ${w * d} = ${n}, så ${top}/${d} = ${w} og ${n}/${d}`, hint: `${w} hele er ${w * d}/${d}. Hvor mange deler er til overs?`, check: { t: 'fracmix', mode, w, n, d, top } };
+    }));
+  }
+  return out;
+}
+
+/* ---- fracsimp: reduce to lowest terms ---- */
+function fracSimpFacts(g) {
+  const ks = g.ks || [2, 3, 4, 5, 6, 8];
+  const bases = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6], [3, 7], [2, 7], [5, 8], [3, 8], [4, 9], [2, 9], [7, 9]];
+  return ks.map((k) => fact(`fracsimp:k${k}`, () => {
+    const [n, d] = pick(bases.filter(([, dd]) => dd * k <= 72));
+    return { q: `${n * k}/${d * k}`, a: `${n}/${d}`, answerType: 'fraction', prompt: 'Forkort så mye du kan', distractors: [`${n + 1}/${d}`, `${n}/${d + 1}`, `${d - n}/${d}`, `${n * k}/${d * k + k}`],
+      explain: `Del teller og nevner med ${k}: ${n * k}/${d * k} = ${n}/${d}`, hint: 'Finn et tall som går opp i både telleren og nevneren', check: { t: 'fracsimp', n, d, k } };
+  }, { answerType: 'fraction' }));
+}
+
+/* ---- fracmul: whole x fraction, fraction x fraction ---- */
+function fracMulFacts(g) {
+  const modes = g.modes || ['whole', 'frac'];
+  const out = [];
+  const red = (n, d) => { const k = gcd(n, d); return [n / k, d / k]; };
+  if (modes.includes('whole')) for (const [band, dl, dh] of [['s', 2, 5], ['l', 6, 10]]) for (const [kb, kl, kh] of [['a', 2, 3], ['b', 4, 6]]) {
+    const sampler = () => {
+      for (let i = 0; i < 200; i++) {
+        const d = ri(dl, dh), n = ri(1, d - 1), k = ri(kl, kh), top = k * n;
+        if (top % d === 0) continue;
+        const [r, D] = red(top, d);
+        return { q: `${k} ${DOT} ${n}/${d}`, a: `${r}/${D}`, answerType: 'fraction', accept: top !== r ? [`${top}/${d}`] : undefined, prompt: 'Regn ut (forkort hvis du kan)',
+          distractors: [`${n}/${d * k}`, `${top}/${d * k}`, `${top + 1}/${d}`, `${n + k}/${d}`, `${r}/${D + 1}`],
+          explain: `${k} · ${n}/${d} = ${top}/${d}` + (top !== r ? ` = ${r}/${D}` : ''), hint: `Gang telleren: ${k} · ${n} = ${top}. Nevneren blir den samme`, check: { t: 'fracmul', a1: k, d1: 1, a2: n, d2: d } };
+      }
+      return null;
+    };
+    out.push(patternFact(`fracmul:whole:${band}${kb}`, sampler, { answerType: 'fraction' }));
+  }
+  if (modes.includes('frac')) for (const [id, dl, dh, unit] of [['unit', 2, 6, true], ['s', 2, 5, false], ['m', 3, 7, false], ['l', 5, 10, false]]) {
+    const sampler = () => {
+      for (let i = 0; i < 200; i++) {
+        const d1 = ri(dl, dh), d2 = ri(dl, dh), n1 = unit ? 1 : ri(1, d1 - 1), n2 = unit ? 1 : ri(1, d2 - 1);
+        const top = n1 * n2, bot = d1 * d2, [r, D] = red(top, bot);
+        if (D === 1 || (!unit && top === 1 && chance(0.5))) continue;
+        return { q: `${n1}/${d1} ${DOT} ${n2}/${d2}`, a: `${r}/${D}`, answerType: 'fraction', accept: top !== r ? [`${top}/${bot}`] : undefined, prompt: 'Regn ut (forkort hvis du kan)',
+          distractors: [`${n1 + n2}/${d1 + d2}`, `${top}/${d1 + d2}`, `${n1 * n2 + 1}/${bot}`, `${top}/${bot + 1}`, `${r}/${D + 1}`],
+          explain: `Teller · teller: ${n1} · ${n2} = ${top}. Nevner · nevner: ${d1} · ${d2} = ${bot}` + (top !== r ? `. ${top}/${bot} = ${r}/${D}` : ''),
+          hint: 'Gang teller med teller og nevner med nevner', check: { t: 'fracmul', a1: n1, d1, a2: n2, d2 } };
+      }
+      return null;
+    };
+    out.push(patternFact(`fracmul:frac:${id}`, sampler, { answerType: 'fraction' }));
+  }
+  return compact(out);
+}
+
 /* ------------------------------------------------------------------ registry */
 
 const TYPES = {
@@ -1778,6 +2246,21 @@ const TYPES = {
   money: moneyFacts,
   parity: parityFacts,
   story: storyFacts,
+  count: countFacts,
+  cmpsmall: cmpSmallFacts,
+  coinsum: coinSumFacts,
+  bonds: bondsFacts,
+  groupmul: groupMulFacts,
+  decline: decLineFacts,
+  decmul2: decMul2Facts,
+  decdiv2: decDiv2Facts,
+  negops: negOpsFacts,
+  pctconv: pctConvFacts,
+  pctpart: pctPartFacts,
+  fracadd2: fracAdd2Facts,
+  fracmixed: fracMixedFacts,
+  fracsimp: fracSimpFacts,
+  fracmul: fracMulFacts,
 };
 
 /** All supported generator type names. */

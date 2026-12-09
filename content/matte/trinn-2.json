@@ -1,0 +1,554 @@
+{
+  "id": "matte-2",
+  "subject": "matte",
+  "grade": 2,
+  "title": "Skogriket",
+  "landscape": "skog",
+  "aims": [
+    "Telle til 100 og forstå tiere og enere; sammenligne tall",
+    "Pluss og minus til 20 med strategier: via 10, dobbelt og nesten dobbelt, tallvenner",
+    "Pluss og minus til 100: hele tiere og med tierovergang",
+    "Like store grupper: begynnende gange (2, 5 og 10), dobbelt og halvparten",
+    "Penger og enkle tekstoppgaver"
+  ],
+  "branches": [
+    {
+      "id": "matte-2-tall",
+      "title": "Tall til 100",
+      "emoji": "🔢",
+      "stations": [
+        {
+          "id": "matte-2-tall-hopp",
+          "kind": "skill",
+          "title": "Telle med hopp",
+          "emoji": "🐸",
+          "prompt": "Fortsett tallrekka",
+          "gen": {
+            "type": "seq",
+            "steps": [
+              2,
+              5,
+              10
+            ],
+            "range": [
+              0,
+              100
+            ],
+            "modes": [
+              "next",
+              "mid"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-2-tall-naboer",
+          "kind": "skill",
+          "title": "Tallet før og etter",
+          "emoji": "👉",
+          "prompt": "Finn tallet",
+          "gen": {
+            "type": "neighbor",
+            "range": [
+              10,
+              99
+            ],
+            "modes": [
+              "next",
+              "prev",
+              "p10",
+              "m10"
+            ],
+            "variants": [
+              "plain",
+              "cross"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-2-tall-tiere-ener",
+          "kind": "skill",
+          "title": "Tiere og enere",
+          "emoji": "🔟",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "place",
+            "digits": [
+              2
+            ],
+            "modes": [
+              "digit",
+              "value",
+              "count",
+              "compose",
+              "decompose"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-2-tall-storre",
+          "kind": "skill",
+          "title": "Størst eller minst?",
+          "emoji": "⚖️",
+          "prompt": "Sett inn <, > eller =",
+          "gen": {
+            "type": "compare",
+            "kind": "int",
+            "digits": [
+              2
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-2-tall-blandet",
+          "kind": "mix",
+          "title": "Blandet: tall",
+          "emoji": "🎲",
+          "from": [
+            "matte-2-tall-hopp",
+            "matte-2-tall-naboer",
+            "matte-2-tall-tiere-ener",
+            "matte-2-tall-storre"
+          ]
+        },
+        {
+          "id": "matte-2-tall-partall",
+          "kind": "skill",
+          "title": "Partall og oddetall",
+          "emoji": "👫",
+          "prompt": "Partall eller oddetall?",
+          "gen": {
+            "type": "parity",
+            "range": [
+              1,
+              100
+            ]
+          },
+          "aim": 1
+        }
+      ]
+    },
+    {
+      "id": "matte-2-pm20",
+      "title": "Pluss og minus til 20",
+      "emoji": "➕",
+      "stations": [
+        {
+          "id": "matte-2-pm20-dobbelt",
+          "kind": "skill",
+          "title": "Dobbelt og nesten dobbelt",
+          "emoji": "👯",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              3,
+              10
+            ],
+            "b": [
+              3,
+              10
+            ],
+            "only": "dn",
+            "maxSum": 20
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-2-pm20-venner-20",
+          "kind": "skill",
+          "title": "Venner til 20",
+          "emoji": "🤝",
+          "prompt": "Hva mangler til 20?",
+          "gen": {
+            "type": "bond",
+            "total": 20
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-2-pm20-over-pluss",
+          "kind": "skill",
+          "title": "Pluss over tieren",
+          "emoji": "🦊",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              6,
+              9
+            ],
+            "b": [
+              5,
+              9
+            ],
+            "only": "cross"
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-2-pm20-over-minus",
+          "kind": "skill",
+          "title": "Minus over tieren",
+          "emoji": "🦉",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              11,
+              18
+            ],
+            "b": [
+              3,
+              9
+            ],
+            "only": "cross"
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-2-pm20-blandet",
+          "kind": "mix",
+          "title": "Blandet: til 20",
+          "emoji": "🎲",
+          "from": [
+            "matte-2-pm20-dobbelt",
+            "matte-2-pm20-venner-20",
+            "matte-2-pm20-over-pluss",
+            "matte-2-pm20-over-minus"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matte-2-pm100",
+      "title": "Pluss og minus til 100",
+      "emoji": "🍄",
+      "stations": [
+        {
+          "id": "matte-2-pm100-tiere-pluss",
+          "kind": "skill",
+          "title": "Pluss med hele tiere",
+          "emoji": "🍂",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              10,
+              90
+            ],
+            "b": [
+              10,
+              90
+            ],
+            "unit": 10,
+            "maxSum": 100,
+            "bands": 4
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-2-pm100-tiere-minus",
+          "kind": "skill",
+          "title": "Minus med hele tiere",
+          "emoji": "🍁",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              20,
+              100
+            ],
+            "b": [
+              10,
+              90
+            ],
+            "unit": 10,
+            "bands": 4
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-2-pm100-pluss-ener",
+          "kind": "skill",
+          "title": "Pluss med enere",
+          "emoji": "🌰",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              11,
+              89
+            ],
+            "b": [
+              2,
+              9
+            ],
+            "cross": [
+              "no",
+              "ones"
+            ],
+            "bands": 2
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-2-pm100-minus-ener",
+          "kind": "skill",
+          "title": "Minus med enere",
+          "emoji": "🐿️",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              11,
+              99
+            ],
+            "b": [
+              2,
+              9
+            ],
+            "cross": [
+              "no",
+              "ones"
+            ],
+            "bands": 2
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-2-pm100-blandet",
+          "kind": "mix",
+          "title": "Blandet: til 100",
+          "emoji": "🎲",
+          "from": [
+            "matte-2-pm100-tiere-pluss",
+            "matte-2-pm100-tiere-minus",
+            "matte-2-pm100-pluss-ener",
+            "matte-2-pm100-minus-ener"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matte-2-gange",
+      "title": "Like grupper",
+      "emoji": "✖️",
+      "stations": [
+        {
+          "id": "matte-2-gange-grupper",
+          "kind": "skill",
+          "title": "Like store grupper",
+          "emoji": "🧺",
+          "prompt": "Hvor mange til sammen?",
+          "gen": {
+            "type": "groupmul",
+            "sizes": [
+              2,
+              5,
+              10
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-2-gange-g2",
+          "kind": "skill",
+          "title": "2-gangen",
+          "emoji": "2️⃣",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              2,
+              2
+            ],
+            "b": [
+              1,
+              5
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-2-gange-g5",
+          "kind": "skill",
+          "title": "5-gangen",
+          "emoji": "5️⃣",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              5,
+              5
+            ],
+            "b": [
+              1,
+              5
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-2-gange-g10",
+          "kind": "skill",
+          "title": "10-gangen",
+          "emoji": "🔟",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "mul",
+            "a": [
+              10,
+              10
+            ],
+            "b": [
+              1,
+              5
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-2-gange-blandet",
+          "kind": "mix",
+          "title": "Blandet: grupper",
+          "emoji": "🎲",
+          "from": [
+            "matte-2-gange-grupper",
+            "matte-2-gange-g2",
+            "matte-2-gange-g5",
+            "matte-2-gange-g10"
+          ]
+        },
+        {
+          "id": "matte-2-gange-dobbelt-halvt",
+          "kind": "skill",
+          "title": "Dobbelt og halvparten",
+          "emoji": "✂️",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "double",
+            "a": [
+              1,
+              20
+            ]
+          },
+          "aim": 4
+        }
+      ]
+    },
+    {
+      "id": "matte-2-penger",
+      "title": "Penger og tekst",
+      "emoji": "🪙",
+      "stations": [
+        {
+          "id": "matte-2-penger-mynter",
+          "kind": "skill",
+          "title": "Mynter og kroner",
+          "emoji": "🪙",
+          "prompt": "Hvor mange kroner?",
+          "gen": {
+            "type": "coinsum",
+            "coins": [
+              1,
+              5,
+              10,
+              20
+            ],
+            "max": 50,
+            "count": [
+              2,
+              5
+            ]
+          },
+          "aim": 5
+        },
+        {
+          "id": "matte-2-penger-penger",
+          "kind": "skill",
+          "title": "Handle i butikken",
+          "emoji": "🛒",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "money",
+            "modes": [
+              "change",
+              "price"
+            ],
+            "sizes": [
+              "s"
+            ],
+            "pays": [
+              10,
+              20,
+              50
+            ]
+          },
+          "aim": 5
+        },
+        {
+          "id": "matte-2-penger-tekst",
+          "kind": "skill",
+          "title": "Tekstoppgaver",
+          "emoji": "📖",
+          "prompt": "Les og regn ut",
+          "gen": {
+            "type": "story",
+            "ops": [
+              "join",
+              "take",
+              "diff",
+              "missing",
+              "groups"
+            ],
+            "sizes": [
+              "s",
+              "m"
+            ]
+          },
+          "aim": 5
+        }
+      ]
+    }
+  ],
+  "guard": {
+    "id": "matte-2-vokter",
+    "title": "Gamle Ugla",
+    "emoji": "🦉"
+  },
+  "gate": {
+    "id": "matte-2-port",
+    "title": "Trekroneporten",
+    "need": 48
+  },
+  "chests": [
+    {
+      "id": "matte-2-kiste-1",
+      "at": 10,
+      "reward": "🦔",
+      "name": "Pinnsvin"
+    },
+    {
+      "id": "matte-2-kiste-2",
+      "at": 22,
+      "reward": "🍄",
+      "name": "Fluesopp"
+    },
+    {
+      "id": "matte-2-kiste-3",
+      "at": 35,
+      "reward": "🦌",
+      "name": "Hjort"
+    },
+    {
+      "id": "matte-2-kiste-4",
+      "at": 47,
+      "reward": "🏕️",
+      "name": "Telt"
+    }
+  ]
+}

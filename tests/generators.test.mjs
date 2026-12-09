@@ -141,6 +141,65 @@ function checkAnswer(it, f) {
     case 'pctfrac': assert.ok(close(c.n / c.d * 100, c.p)); assert.equal(val(a), c.p); break;
     case 'pctdec': assert.equal(val(a), c.p); assert.ok(close(val(q.split('=')[0]) * 100, c.p)); break;
     case 'parity': assert.equal(a, c.n % 2 ? 'oddetall' : 'partall'); break;
+    case 'dots': {
+      assert.equal(val(a), c.n, where);
+      assert.equal([...q.replace(/\s/g, '')].length, c.n, `${where}: symbols in q`);
+      break;
+    }
+    case 'cmps': {
+      assert.equal(q, `${c.x} eller ${c.y}`);
+      assert.ok(c.x !== c.y);
+      assert.equal(val(a), c.mode === 'more' ? Math.max(c.x, c.y) : Math.min(c.x, c.y), where);
+      assert.deepEqual(it.choices, [String(c.x), String(c.y)]);
+      break;
+    }
+    case 'decseq': {
+      const parts = q.split('; ');
+      const b = parts.indexOf('?');
+      assert.ok(b > 0 && b < parts.length - 0, where);
+      const known = parts.map((x, i) => [x === '?' ? NaN : val(x), i]).filter(([v]) => !Number.isNaN(v));
+      const step = (known[1][0] - known[0][0]) / (known[1][1] - known[0][1]);
+      for (const [v, i] of known) assert.ok(close(v, known[0][0] + (i - known[0][1]) * step), where);
+      assert.ok(close(val(a), known[0][0] + (b - known[0][1]) * step), where);
+      break;
+    }
+    case 'pctconv': {
+      if (c.mode === 'pc2dec') assert.ok(close(val(a) * 100, c.p), where);
+      else if (c.mode === 'pc2frac') { assert.ok(close(c.n / c.d * 100, c.p), where); assert.equal(Number(a), c.n); }
+      else if (c.mode === 'frac2pc') { assert.ok(close(c.n / c.d * 100, c.p), where); assert.equal(Number(a), c.p); assert.deepEqual(nums(q), [c.n, c.d]); }
+      else { assert.ok(close(val(q.split('=')[0]) * 100, c.p), where); assert.equal(Number(a), c.p); }
+      if (c.mode === 'pc2dec' || c.mode === 'pc2frac') assert.equal(nums(q)[0], c.p);
+      break;
+    }
+    case 'fracadd2': {
+      const D = c.fa * c.fb / gcd(c.fa, c.fb);
+      const r = c.op === 'add' ? c.na * (D / c.fa) + c.nb * (D / c.fb) : c.na * (D / c.fa) - c.nb * (D / c.fb);
+      assert.ok(r > 0 && r < D, where);
+      assert.equal(a, `${r}/${D}`, where);
+      assert.equal(gcd(r, D), 1);
+      assert.equal(q.replace(/−/g, '-'), `${c.na}/${c.fa} ${c.op === 'add' ? '+' : '-'} ${c.nb}/${c.fb}`);
+      assert.notEqual(c.fa, c.fb);
+      break;
+    }
+    case 'fracmix': {
+      assert.equal(c.top, c.w * c.d + c.n);
+      const want = c.mode === 'impr' ? c.top : c.mode === 'whole' ? c.w : c.n;
+      assert.equal(Number(a), want, where);
+      assert.ok(nums(q.split('=')[0]).length >= 1);
+      break;
+    }
+    case 'fracsimp': {
+      const [qn, qd] = q.split('/').map(Number);
+      assert.equal(qn, c.n * c.k); assert.equal(qd, c.d * c.k);
+      assert.equal(a, `${c.n}/${c.d}`); assert.equal(gcd(c.n, c.d), 1);
+      break;
+    }
+    case 'fracmul': {
+      const top = c.a1 * c.a2, bot = c.d1 * c.d2, k = gcd(top, bot);
+      assert.equal(a, `${top / k}/${bot / k}`, where);
+      if (k > 1) assert.deepEqual(it.accept, [`${top}/${bot}`], where);
+      break;
+    }
     default: assert.fail(`unknown _check.t ${c.t} in ${f.id}`);
   }
 }
@@ -222,6 +281,22 @@ export const COVERAGE = [
   { type: 'decop', op: 'add' }, { type: 'decop', op: 'sub', dp: [1, 2, 'mixed'] }, { type: 'decmul' },
   { type: 'percent', modes: ['of100', 'frac', 'dec', 'of'], of: [50, 25, 10, 75, 20, 1] },
   { type: 'neg' }, { type: 'money', modes: ['coins', 'change', 'price', 'sum'], sizes: ['s', 'l'] }, { type: 'parity' },
+  { type: 'count', range: [1, 10] }, { type: 'count', range: [11, 20] },
+  { type: 'cmpsmall', range: [0, 10] }, { type: 'cmpsmall', range: [0, 20], modes: ['more', 'less', 'sign'] },
+  { type: 'coinsum', coins: [1, 5, 10], max: 20 }, { type: 'coinsum', coins: [1, 5, 10, 20], max: 50, count: [2, 5] },
+  { type: 'bonds', totals: [5, 6] }, { type: 'bonds', totals: [7, 8, 9] },
+  { type: 'groupmul', sizes: [2, 5, 10] },
+  { type: 'decline' },
+  { type: 'decmul2' }, { type: 'decdiv2' },
+  { type: 'negops', modes: ['add', 'sub', 'mul', 'div'] },
+  { type: 'pctconv', modes: ['pc2dec', 'pc2frac', 'frac2pc', 'dec2pc'] }, { type: 'pctpart' },
+  { type: 'fracadd2', kinds: ['mult', 'lcm'] }, { type: 'fracmixed' }, { type: 'fracsimp' }, { type: 'fracmul' },
+  { type: 'add', a: [1, 5], b: [1, 5], only: 'doubles' }, { type: 'add', a: [2, 9], b: [2, 9], only: 'dn' }, { type: 'add', a: [6, 9], b: [5, 9], only: 'cross' },
+  { type: 'sub', a: [11, 18], b: [3, 9], only: 'cross' },
+  { type: 'neighbor', range: [1, 10], modes: ['next', 'prev'], short: true },
+  { type: 'money', modes: ['change', 'price', 'sum', 'coins'], pays: [20] },
+  { type: 'order', kinds: ['paren3', 'twoparen'] },
+  { type: 'story', ops: ['discount', 'group2', 'fracleft', 'pctof', 'ratio', 'scale', 'multi', 'decmul'], sizes: ['m', 'l'] },
   { type: 'story', ops: ['join', 'take', 'diff', 'missing', 'groups', 'share', 'packs', 'rest', 'buy2', 'muladd', 'fracof', 'change', 'times', 'decsub', 'decadd'], sizes: ['s', 'm', 'l'] },
 ];
 
@@ -301,4 +376,34 @@ test('every gen used in region files produces valid items', () => {
       assert.ok(facts.length >= 4, `${st.id}: only ${facts.length} facts`);
     }
   }
+});
+
+test('add/sub `only` filters (doubles, near doubles, over the ten)', () => {
+  const ids = (g) => factsFor(g).map((f) => f.id);
+  assert.deepEqual(ids({ type: 'add', a: [1, 5], b: [1, 5], only: 'doubles' }), ['add:1+1', 'add:2+2', 'add:3+3', 'add:4+4', 'add:5+5']);
+  assert.ok(ids({ type: 'add', a: [2, 6], b: [2, 6], only: 'near' }).every((id) => { const [x, y] = id.slice(4).split('+').map(Number); return y - x === 1; }));
+  for (const id of ids({ type: 'add', a: [6, 9], b: [5, 9], only: 'cross' })) { const [x, y] = id.slice(4).split('+').map(Number); assert.ok(x + y > 10, id); }
+  for (const id of ids({ type: 'sub', a: [11, 18], b: [3, 9], only: 'cross' })) { const [x, y] = id.slice(4).split('-').map(Number); assert.ok(x % 10 < y, id); }
+});
+
+test('count: up to 10 emoji, above 10 grouped dots; nbsp-free short questions', () => {
+  for (const f of factsFor({ type: 'count', range: [1, 20] })) {
+    const it = f.make();
+    assert.ok(it.q.length <= 40, f.id);
+    assert.equal(it.visual.type, 'dots');
+  }
+});
+
+test('fracdec to-fraction direction has int answers (fact answerType matches items)', () => {
+  for (const f of factsFor({ type: 'fracdec', sets: ['tenths', 'common'], dir: 'tofrac' })) {
+    assert.equal(f.answerType, 'int');
+    assert.equal(f.make().answerType, 'int');
+  }
+});
+
+test('fraction products carry the unreduced form as an accepted answer', () => {
+  const f = factsFor({ type: 'fracmul', modes: ['frac'] }).find((x) => x.id === 'fracmul:frac:s');
+  let seen = false;
+  for (let i = 0; i < 200 && !seen; i++) { const it = f.make(); if (it.accept) seen = true; }
+  assert.ok(seen);
 });

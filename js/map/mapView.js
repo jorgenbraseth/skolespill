@@ -33,8 +33,9 @@ export function createMapView(container, opts) {
   const { content, getState, getProfile, onStartMission, onOpenChest } = opts;
   let progress = opts.progress || null;
   let destroyed = false;
+  let userMoved = false; // set once the player pans/zooms/focuses; until then the late progress load may re-run focusStart
   if (!progress) {
-    import('../engine/progress.js').then((m) => { progress = m; if (!destroyed) refresh(); })
+    import('../engine/progress.js').then((m) => { progress = m; if (!destroyed) { refresh(); if (!userMoved) focusStart(false); } })
       .catch((e) => console.warn('map: progress module unavailable', e));
   }
 
@@ -74,14 +75,14 @@ export function createMapView(container, opts) {
 
   // ---------- status ----------
   function currentHub() {
-    // highest open region of the first subject (fallback: first region)
-    let best = null;
-    for (const reg of layout.regions) {
-      if (reg.column !== 0) continue;
-      const rs = vs.regions[reg.id];
-      if (rs && rs.open) best = reg;
+    // hub of the child's current region (progress.currentRegionId); fallback: first region
+    const profile = (getProfile && getProfile()) || {};
+    let id = null;
+    if (progress && typeof progress.currentRegionId === 'function') {
+      try { id = progress.currentRegionId(getState() || {}, content, profile.grade); } catch (e) { id = null; }
     }
-    return best ? `${best.id}-hub` : layout.regions.length ? `${layout.regions[0].id}-hub` : null;
+    if (!id || !layout.regions.some((r) => r.id === id)) id = layout.regions.length ? layout.regions[0].id : null;
+    return id ? `${id}-hub` : null;
   }
 
   function computeStatus() {
@@ -114,11 +115,11 @@ export function createMapView(container, opts) {
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     clampCam(); dirty = true;
   }
-  function minScale() { return Math.max(MIN_SCALE, Math.min(W / layout.width, 0.5)); }
+  function minScale() { const fit = W / layout.width; return Math.max(MIN_SCALE, fit <= 0.6 ? fit : 0.5); }   // never show empty space beside a narrow world
   function clampCam() {
     cam.scale = clamp(cam.scale, minScale(), MAX_SCALE);
     const hw = W / 2 / cam.scale, hh = H / 2 / cam.scale;
-    const padX = 0, padY = 40;
+    const padX = 0, padY = 0;
     cam.x = layout.width <= hw * 2 - padX * 2 ? layout.width / 2 : clamp(cam.x, hw - padX, layout.width - hw + padX);
     cam.y = layout.height <= hh * 2 - padY * 2 ? layout.height / 2 : clamp(cam.y, hh - padY, layout.height - hh + padY);
   }
@@ -131,7 +132,9 @@ export function createMapView(container, opts) {
   }
   function freeArea() {   // visible part of the canvas not covered by the sheet
     const sh = sheet.hidden ? 0 : sheet.offsetHeight;
-    return { top: 0, h: Math.max(80, H - sh) };
+    const ch = container.querySelector('.chips');   // daily suggestion chips overlay the top of the map
+    const top = ch && ch.offsetHeight ? Math.min(ch.offsetTop + ch.offsetHeight + 4, H * 0.3) : 0;
+    return { top, h: Math.max(80, H - sh - top) };
   }
   function animateTo(x, y, scale, ms = 550) {
     const from = { x: cam.x, y: cam.y, scale: cam.scale };
@@ -146,8 +149,24 @@ export function createMapView(container, opts) {
     if (!n) return;
     const sc = scale || cam.scale;
     const fa = freeArea();
-    const x = n.x, y = n.y + (H / 2 - fa.h / 2) / sc;   // place node in the middle of the free area
+    const x = n.x, y = n.y + (H / 2 - (fa.top + fa.h / 2)) / sc;   // place node in the middle of the free area
     if (animate) animateTo(x, y, sc); else { cam.x = x; cam.y = y; cam.scale = clamp(sc, minScale(), MAX_SCALE); clampCam(); dirty = true; }
+  }
+
+  // Initial view: the player's hub plus the first rows of stations above it, below the chips.
+  function focusStart(animate) {
+    const hub = nodeById.get(vs.playerAt) || nodeById.get(currentHub());
+    if (!hub) return;
+    const near = layout.nodes.filter((n) => (n.kind === 'station' || n.kind === 'hub') && n.y >= hub.y - 300 && n.y <= hub.y + 40 && Math.abs(n.x - hub.x) <= 560);
+    let x0 = hub.x, x1 = hub.x, y0 = hub.y, y1 = hub.y;
+    for (const n of near) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    const fa = freeArea();
+    const bw = x1 - x0 + 190, bh = y1 - y0 + 190;   // margins for discs, labels and the avatar
+    const sc = clamp(Math.min((W - 130) / bw, fa.h / bh), minScale(), 1);
+    cam.scale = sc;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + 30;
+    cam.x = cx; cam.y = cy + (H / 2 - (fa.top + fa.h / 2)) / sc;
+    clampCam(); dirty = true;
   }
 
   // ---------- drawing loop ----------
@@ -432,10 +451,12 @@ export function createMapView(container, opts) {
   }
 
   // ---------- wire up ----------
+  canvas.addEventListener('pointerdown', () => { userMoved = true; });
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('wheel', () => { userMoved = true; }, { passive: true });
   canvas.addEventListener('wheel', onWheel, { passive: false });
   container.addEventListener('keydown', onKey);
   zoomBox.addEventListener('click', onZoomClick);
@@ -447,8 +468,7 @@ export function createMapView(container, opts) {
 
   resize();
   computeStatus();
-  cam.scale = W < 700 || H < 450 ? 0.8 : 1;
-  focus(vs.playerAt, false);
+  focusStart(false);
   raf = requestAnimationFrame(frame);
 
   function destroy() {
@@ -469,5 +489,5 @@ export function createMapView(container, opts) {
   }
 
   function select(id) { const n = nodeById.get(id); if (n) selectNode(n); }
-  return { refresh, focus, destroy, closeSheet, select, get camera() { return { ...cam }; }, get layout() { return layout; } };
+  return { refresh, focus, focusStart, destroy, closeSheet, select, get camera() { return { ...cam }; }, get layout() { return layout; } };
 }

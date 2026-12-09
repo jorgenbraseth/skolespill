@@ -1,0 +1,490 @@
+{
+  "id": "matte-1",
+  "subject": "matte",
+  "grade": 1,
+  "title": "Engriket",
+  "landscape": "eng",
+  "aims": [
+    "Telle og kjenne tallene til 20, forover og bakover",
+    "Sammenligne tall og mengder: flest, færrest, størst og minst",
+    "Dele opp og sette sammen tall til 10: tallvenner og tiervenner",
+    "Pluss og minus innenfor 10 og dobbelt",
+    "Kjenne mynter og telle kroner"
+  ],
+  "branches": [
+    {
+      "id": "matte-1-tall",
+      "title": "Telle og tall",
+      "emoji": "🔢",
+      "stations": [
+        {
+          "id": "matte-1-tall-prikker-1-5",
+          "kind": "skill",
+          "title": "Tell til 5",
+          "emoji": "🖐️",
+          "prompt": "Hvor mange?",
+          "gen": {
+            "type": "count",
+            "range": [
+              1,
+              5
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-1-tall-prikker-6-10",
+          "kind": "skill",
+          "title": "Tell til 10",
+          "emoji": "🔟",
+          "prompt": "Hvor mange?",
+          "gen": {
+            "type": "count",
+            "range": [
+              6,
+              10
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-1-tall-etter-for",
+          "kind": "skill",
+          "title": "Tallet etter og før",
+          "emoji": "👉",
+          "prompt": "Finn tallet",
+          "gen": {
+            "type": "neighbor",
+            "range": [
+              1,
+              10
+            ],
+            "modes": [
+              "next",
+              "prev"
+            ],
+            "variants": [
+              "plain",
+              "cross"
+            ],
+            "short": true
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-1-tall-rekke",
+          "kind": "skill",
+          "title": "Tallrekka",
+          "emoji": "🚂",
+          "prompt": "Fortsett tallrekka",
+          "gen": {
+            "type": "seq",
+            "step": 1,
+            "range": [
+              0,
+              12
+            ],
+            "modes": [
+              "next",
+              "mid"
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-1-tall-blandet",
+          "kind": "mix",
+          "title": "Blandet: telle",
+          "emoji": "🎲",
+          "from": [
+            "matte-1-tall-prikker-1-5",
+            "matte-1-tall-prikker-6-10",
+            "matte-1-tall-etter-for",
+            "matte-1-tall-rekke"
+          ]
+        },
+        {
+          "id": "matte-1-tall-prikker-11-20",
+          "kind": "skill",
+          "title": "Tell til 20",
+          "emoji": "🌟",
+          "prompt": "Hvor mange?",
+          "gen": {
+            "type": "count",
+            "range": [
+              11,
+              20
+            ]
+          },
+          "aim": 1
+        },
+        {
+          "id": "matte-1-tall-baklengs",
+          "kind": "skill",
+          "title": "Telle baklengs",
+          "emoji": "⏪",
+          "prompt": "Fortsett tallrekka",
+          "gen": {
+            "type": "seq",
+            "step": 1,
+            "range": [
+              5,
+              20
+            ],
+            "down": "only",
+            "modes": [
+              "next",
+              "mid"
+            ]
+          },
+          "aim": 1
+        }
+      ]
+    },
+    {
+      "id": "matte-1-sammenlign",
+      "title": "Sammenligne",
+      "emoji": "⚖️",
+      "stations": [
+        {
+          "id": "matte-1-sammenlign-storst",
+          "kind": "skill",
+          "title": "Størst og minst",
+          "emoji": "🐘",
+          "prompt": "Størst eller minst?",
+          "gen": {
+            "type": "cmpsmall",
+            "range": [
+              0,
+              10
+            ],
+            "modes": [
+              "more",
+              "less"
+            ]
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-1-sammenlign-storst-20",
+          "kind": "skill",
+          "title": "Størst og minst til 20",
+          "emoji": "🦒",
+          "prompt": "Størst eller minst?",
+          "gen": {
+            "type": "cmpsmall",
+            "range": [
+              0,
+              20
+            ],
+            "modes": [
+              "more",
+              "less"
+            ]
+          },
+          "aim": 2
+        },
+        {
+          "id": "matte-1-sammenlign-tegn",
+          "kind": "skill",
+          "title": "Tegnene < > =",
+          "emoji": "🐊",
+          "prompt": "Hvilket tegn passer?",
+          "gen": {
+            "type": "cmpsmall",
+            "range": [
+              0,
+              20
+            ],
+            "modes": [
+              "sign"
+            ]
+          },
+          "aim": 2
+        }
+      ]
+    },
+    {
+      "id": "matte-1-venner",
+      "title": "Tallvenner",
+      "emoji": "🤝",
+      "stations": [
+        {
+          "id": "matte-1-venner-venner-5-6",
+          "kind": "skill",
+          "title": "Venner til 5 og 6",
+          "emoji": "🐣",
+          "prompt": "Hva mangler?",
+          "gen": {
+            "type": "bonds",
+            "totals": [
+              5,
+              6
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-1-venner-venner-7-9",
+          "kind": "skill",
+          "title": "Venner til 7, 8 og 9",
+          "emoji": "🐰",
+          "prompt": "Hva mangler?",
+          "gen": {
+            "type": "bonds",
+            "totals": [
+              7,
+              8,
+              9
+            ]
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-1-venner-tiervenner",
+          "kind": "skill",
+          "title": "Tiervenner",
+          "emoji": "🔟",
+          "prompt": "Hva mangler til 10?",
+          "gen": {
+            "type": "bond",
+            "total": 10
+          },
+          "aim": 3
+        },
+        {
+          "id": "matte-1-venner-blandet",
+          "kind": "mix",
+          "title": "Blandet: venner",
+          "emoji": "🎲",
+          "from": [
+            "matte-1-venner-venner-5-6",
+            "matte-1-venner-venner-7-9",
+            "matte-1-venner-tiervenner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matte-1-pm",
+      "title": "Pluss og minus",
+      "emoji": "➕",
+      "stations": [
+        {
+          "id": "matte-1-pm-pluss-5",
+          "kind": "skill",
+          "title": "Pluss til 5",
+          "emoji": "🐝",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              1,
+              4
+            ],
+            "b": [
+              1,
+              4
+            ],
+            "maxSum": 5
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-1-pm-minus-5",
+          "kind": "skill",
+          "title": "Minus til 5",
+          "emoji": "🍃",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              1,
+              5
+            ],
+            "b": [
+              1,
+              4
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-1-pm-pluss-10",
+          "kind": "skill",
+          "title": "Pluss til 10",
+          "emoji": "🌻",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              1,
+              9
+            ],
+            "b": [
+              1,
+              9
+            ],
+            "maxSum": 10
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-1-pm-minus-10",
+          "kind": "skill",
+          "title": "Minus til 10",
+          "emoji": "🐌",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "sub",
+            "a": [
+              1,
+              10
+            ],
+            "b": [
+              1,
+              9
+            ]
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-1-pm-blandet",
+          "kind": "mix",
+          "title": "Blandet: pluss og minus",
+          "emoji": "🎲",
+          "from": [
+            "matte-1-pm-pluss-5",
+            "matte-1-pm-minus-5",
+            "matte-1-pm-pluss-10",
+            "matte-1-pm-minus-10"
+          ]
+        },
+        {
+          "id": "matte-1-pm-dobbelt",
+          "kind": "skill",
+          "title": "Dobbelt",
+          "emoji": "👯",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              1,
+              5
+            ],
+            "b": [
+              1,
+              5
+            ],
+            "only": "doubles"
+          },
+          "aim": 4
+        },
+        {
+          "id": "matte-1-pm-nesten",
+          "kind": "skill",
+          "title": "Nesten dobbelt",
+          "emoji": "🦋",
+          "prompt": "Regn ut",
+          "gen": {
+            "type": "add",
+            "a": [
+              2,
+              6
+            ],
+            "b": [
+              2,
+              6
+            ],
+            "only": "near"
+          },
+          "aim": 4
+        }
+      ]
+    },
+    {
+      "id": "matte-1-penger",
+      "title": "Penger",
+      "emoji": "🪙",
+      "stations": [
+        {
+          "id": "matte-1-penger-kroner-5",
+          "kind": "skill",
+          "title": "Kroner: 1 og 5",
+          "emoji": "🪙",
+          "prompt": "Hvor mange kroner?",
+          "gen": {
+            "type": "coinsum",
+            "coins": [
+              1,
+              5
+            ],
+            "max": 12,
+            "count": [
+              2,
+              4
+            ]
+          },
+          "aim": 5
+        },
+        {
+          "id": "matte-1-penger-kroner-10",
+          "kind": "skill",
+          "title": "Kroner: 1, 5 og 10",
+          "emoji": "💰",
+          "prompt": "Hvor mange kroner?",
+          "gen": {
+            "type": "coinsum",
+            "coins": [
+              1,
+              5,
+              10
+            ],
+            "max": 20,
+            "count": [
+              2,
+              4
+            ]
+          },
+          "aim": 5
+        }
+      ]
+    }
+  ],
+  "guard": {
+    "id": "matte-1-vokter",
+    "title": "Bamsen i enga",
+    "emoji": "🐻"
+  },
+  "gate": {
+    "id": "matte-1-port",
+    "title": "Blomsterporten",
+    "need": 44
+  },
+  "chests": [
+    {
+      "id": "matte-1-kiste-1",
+      "at": 9,
+      "reward": "🐝",
+      "name": "Bie"
+    },
+    {
+      "id": "matte-1-kiste-2",
+      "at": 19,
+      "reward": "🦋",
+      "name": "Sommerfugl"
+    },
+    {
+      "id": "matte-1-kiste-3",
+      "at": 31,
+      "reward": "🧺",
+      "name": "Piknikkurv"
+    },
+    {
+      "id": "matte-1-kiste-4",
+      "at": 43,
+      "reward": "🌈",
+      "name": "Regnbue"
+    }
+  ]
+}

@@ -463,7 +463,7 @@
           "prompt": "Brøk av mengde",
           "gen": {
             "type": "fracof",
-            "den": [
+            "dens": [
               2,
               4
             ]

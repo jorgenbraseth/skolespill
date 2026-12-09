@@ -1,20 +1,31 @@
 # MAT01-06: kompetansemål og forklaringer (tall og regning), 1.–7. trinn
 
-> **VIKTIG – IKKE VERIFISERT.** Agent B hadde ikke tilgang til udir.no (nedlasting fra `data.udir.no` ble avvist av
-> nettverksproxyen, og WebFetch/WebSearch fikk ikke godkjenning i denne økta). Innholdet under er derfor **en
-> parafrase fra hukommelsen** av LK20-matematikken (MAT01-05, 2020-versjonen) og typisk læreverkspraksis, **ikke**
-> ordrette kompetansemål fra MAT01-06 (gyldig fra 1.8.2026). Formuleringene er ikke sitater, trinnplasseringen kan
-> avvike (den nye planen har mål etter *hvert* trinn 1–10), og tallområdene er antakelser.
-> **Før B2 lager 1., 2., 6. og 7. trinn bør noen med nettilgang lime inn de faktiske målene og forklaringstekstene**
+> **STATUS: DELVIS VERIFISERT, RESTEN ER PARAFRASE.** Koordinatoren har verifisert via websøk at den nye læreplanen
+> MAT01-06 (gyldig fra 1.8.2026) har **kompetansemål etter hvert trinn fra 2. til 10. trinn**. Det finnes **ingen mål
+> etter 1. trinn**: 1. og 2. trinn arbeider mot målene etter 2. trinn. Planen legger vekt på regneferdighet
+> (flyt i hoderegning og regnestrategier). Verifiserte målfragmenter (oversatt, ikke ordrett):
+> - etter 2. trinn: «gruppere tall og mengder ut fra egenskaper …»
+> - etter 3. trinn: «hensiktsmessige strategier for addisjon og subtraksjon for å lage og løse problemer fra lek og
+>   dagligliv» (forklaring: telle videre, dele opp 8 + 6 → 8 + 2 + 4, tiersystemet, omvendte regneoperasjoner, tomme tallinjer)
+> - etter 6. trinn: «… plassere desimaltall på tallinja …»
+> - etter 7. trinn: «tall, tekst, tabeller, tegninger og konkreter for å representere prosent, og for å oversette
+>   mellom brøk, desimaltall og prosent»
+> - 5.–7. trinn, tall og regning: «gradvis utvidelse fra regning med positive hele tall til regning med negative hele
+>   tall, brøk, desimaltall og prosent»
+>
+> **Alt annet i dette dokumentet er fortsatt en parafrase fra hukommelsen** av LK20-matematikken (MAT01-05) og typisk
+> læreverkspraksis, **ikke** ordrette kompetansemål fra MAT01-06. Trinnplassering og tallområder er antakelser.
+> Seksjonen «1. trinn» er derfor å lese som «veien mot målene etter 2. trinn». Før innholdet gjøres endelig bør noen
+> lime inn de faktiske målene og forklaringstekstene
 > (https://www.udir.no/lk20/mat01-06/kompetansemaal-og-vurdering/, eller Bokmål-PDF
 > https://data.udir.no/kl06/v201906/laereplaner-lk20/MAT01-06.pdf?lang=nob) og rette opp dette dokumentet.
-> Regionene for 3.–5. trinn (`content/matte/trinn-3..5.json`) har egne `aims`-tekster som er skrevet som korte
-> parafraser av det samme og bør kontrolleres på samme måte.
+> `aims`-tekstene i regionfilene (`content/matte/trinn-1..7.json`) er korte parafraser, ikke sitater, og skal
+> kontrolleres på samme måte.
 
 Avgrensning: bare **tall og regning** (det som kan øves og automatiseres). Geometri, måling, statistikk,
 sannsynlighet, programmering og utforsking er utelatt.
 
-## 1. trinn
+## 1. trinn (arbeider mot målene etter 2. trinn)
 - Tallområde: telle til 20 (gjerne 100) fram og tilbake, fra vilkårlig tall; tallene som mengder (prikker, tiere og enere).
 - Sammenligne og ordne tall; «flere/færre/like mange». Partall/oddetall kan introduseres (par).
 - Dele opp og sette sammen tall til 10 (tiervenner: 3 + 7, 4 + 6 …); pluss og minus innenfor 10, så 20.

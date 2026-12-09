@@ -13,5 +13,5 @@ test('no old modules in the precache and version bumped', async () => {
   const files = listedFiles();
   assert.ok(!files.includes('js/offline.js') && !files.includes('js/questions.js'));
   const { readFileSync } = await import('node:fs');
-  assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /CACHE_VERSION = 'v10'/);
+  assert.match(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), /CACHE_VERSION = 'v11'/);
 });

@@ -7,6 +7,7 @@ import { loadContent } from './content/loader.js';
 import { createMission } from './engine/mission.js';
 import {
   applyMissionResult, newlyEarnedChests, claimChest, suggestDaily, todayDone, weekDays, setSettings, stationStatus,
+  currentRegionId,
 } from './engine/progress.js';
 import { createMapView } from './map/mapView.js';
 
@@ -246,9 +247,7 @@ function wireProfileDialog() {
 
 /* ---------- map screen (home) ---------- */
 function startRegionId() {
-  const g = S.profile ? S.profile.grade : 1;
-  const regs = S.content.regions;
-  return (regs.find((r) => r.grade >= g) || regs[regs.length - 1]).id;
+  return currentRegionId(S.learner || {}, S.content, S.profile ? S.profile.grade : 1);
 }
 
 function enterMap() {
@@ -263,6 +262,7 @@ function enterMap() {
     });
     S.mapProfile = S.profile && S.profile.id;
     if (!S.learner.playerAt) S.map.focus(startRegionId(), false);
+    S.map.focusStart(false);
   } else {
     S.map.refresh();
     if (S.mapProfile !== (S.profile && S.profile.id)) {

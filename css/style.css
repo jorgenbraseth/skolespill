@@ -84,13 +84,14 @@ button { cursor: pointer; }
 .badge-local { margin: 0; flex: 1; min-width: 12rem; padding: 8px 14px; border-radius: 999px; background: #ffffff14; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
 
 /* ---------- map screen ---------- */
-.mapscreen { position: fixed; inset: 0; z-index: 1; padding: 0; display: flex; flex-direction: column; }
+.screen.mapscreen { position: fixed; inset: 0; z-index: 1; padding: 0; display: flex; flex-direction: column; }
 .topbar {
   flex: none; display: flex; align-items: center; gap: 10px;
   padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));
   background: rgba(11, 16, 48, 0.92); border-bottom: 3px solid var(--bg2); z-index: 5;
 }
 .daily { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--panel); min-height: 44px; }
+.daily-icon { font-size: 1.3rem; line-height: 1; }
 .daily-label { font-size: 0.8rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
 .dots { display: inline-flex; gap: 6px; }
 .dot { width: 22px; height: 22px; border-radius: 50%; background: #0b1030; box-shadow: inset 0 0 0 3px #ffffff33; }
@@ -303,6 +304,14 @@ button { cursor: pointer; }
   #form-profile > fieldset.field:nth-of-type(1) { grid-area: avatar; }
   #form-profile > fieldset.field:nth-of-type(2) { grid-area: grade; }
   #form-profile > .form-error { grid-area: err; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .chips { top: 4px; right: calc(64px + env(safe-area-inset-right)); gap: 6px; padding-bottom: 0; }
+  .chip { min-height: 34px; max-height: 36px; padding: 2px 10px; font-size: 0.8rem; gap: 4px; box-shadow: 0 3px 0 #8a6a00; }
+  .chip-refresh { box-shadow: 0 3px 0 #4b2a99; }
+  .chip-emoji { font-size: 1.1rem; }
+  .chip-text { max-width: 6.2em; overflow: hidden; text-overflow: ellipsis; }
+  .chip-gems { display: none; }
 }
 @media (max-height: 340px) and (orientation: landscape) {
   .topbar { padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: 2px; }

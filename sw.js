@@ -1,7 +1,7 @@
 // Skolespill service worker: precaches the whole app (shell + all JS + all content) so it works fully offline.
 // Bump CACHE_VERSION whenever any precached file changes. Regenerate the list with `node tools/sw-files.mjs`
 // (tests/sw.test.mjs fails when a file is missing from it).
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v11';
 const SHELL_CACHE = 'skolespill-shell-' + CACHE_VERSION;
 
 // Base path of the app (works at a domain root and under a sub-path like /skolespill/).
@@ -41,9 +41,13 @@ const PRECACHE = [
   'js/sound.js',
   'js/storage.js',
   'content/index.json',
+  'content/matte/trinn-1.json',
+  'content/matte/trinn-2.json',
   'content/matte/trinn-3.json',
   'content/matte/trinn-4.json',
   'content/matte/trinn-5.json',
+  'content/matte/trinn-6.json',
+  'content/matte/trinn-7.json',
 ];
 
 self.addEventListener('install', (event) => {

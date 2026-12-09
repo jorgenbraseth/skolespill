@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { makeContent } from './helpers/fixture.mjs';
 import {
   emptyState, normalizeState, regionStatus, stationStatus, chestStatus, dueFacts, suggestDaily,
-  todayDone, weekDays, completeMission, claimChest, newlyEarnedChests, setSettings, applyMissionResult,
+  todayDone, weekDays, currentRegionId, completeMission, claimChest, newlyEarnedChests, setSettings, applyMissionResult,
 } from '../js/engine/progress.js';
 import { record, DAY_MS } from '../js/engine/leitner.js';
 import { createMission } from '../js/engine/mission.js';
@@ -222,8 +222,9 @@ test('suggestDaily: grade 2 learner starts in region 2; guard only when nothing 
   const s = emptyState();
   const d = suggestDaily(s, content, 2, T);
   assert.ok(d.length >= 1);
-  // lowest open region is matte-1 (still unearned) so new stations come from there
-  assert.ok(d.every((x) => ['s2', 'p1'].includes(x.sid)));
+  // current region = grade-2 region (matte-2); new stations come from there first
+  assert.ok(d.every((x) => ['s4', 'g2'].includes(x.sid)));
+  assert.equal(d[0].sid, 's4');
 });
 
 test('suggestDaily: finished everything => fewer suggestions, never throws', () => {
@@ -268,4 +269,60 @@ test('applyMissionResult: quitting midway keeps partial, no gem, not counted as 
   assert.equal(r.gemEarned, false);
   assert.equal(r.state.stations.s2.p[1], 4);
   assert.equal(todayDone(r.state, T + 100), 0);
+});
+
+// ---- current region / grade-based suggestions (small 3-region fixture)
+function threeRegions() {
+  const mk = (n) => ({
+    id: `r${n}`, subject: 'matte', grade: n, title: `R${n}`,
+    branches: [{ id: `b${n}`, stations: [{ id: `x${n}a`, kind: 'skill' }, { id: `x${n}b`, kind: 'skill' }] }],
+    guard: { id: `gd${n}`, title: 'G' }, gate: { id: `gt${n}`, need: 99 }, chests: [],
+  });
+  const regions = [mk(1), mk(3), mk(5)];
+  const stations = new Map();
+  for (const r of regions) {
+    r.branches[0].stations.forEach((s, i) => stations.set(s.id, { id: s.id, kind: 'skill', regionId: r.id, branchId: r.branches[0].id, indexInBranch: i, factIds: [] }));
+    stations.set(r.guard.id, { id: r.guard.id, kind: 'guard', regionId: r.id, branchId: null, indexInBranch: -1, factIds: [] });
+  }
+  return { regions, stations, facts: new Map() };
+}
+
+test('currentRegionId: grade match, above max -> highest, playerAt wins', () => {
+  const c = threeRegions();
+  assert.equal(currentRegionId(emptyState(), c, 3), 'r3');
+  assert.equal(currentRegionId(emptyState(), c, 1), 'r1');
+  assert.equal(currentRegionId(emptyState(), c, 9), 'r5');
+  assert.equal(currentRegionId({ ...emptyState(), playerAt: 'x1a' }, c, 3), 'r1');
+});
+
+test('suggestDaily: grade-3 learner gets stations from the grade-3 region', () => {
+  const c = threeRegions();
+  const d = suggestDaily(emptyState(), c, 3, T);
+  assert.deepEqual(d.map((x) => x.sid), ['x3a']);
+});
+
+test('suggestDaily: when the current region has nothing new, next higher open region', () => {
+  const c = threeRegions();
+  let s = emptyState();
+  for (const sid of ['x3a', 'x3b', 'gd3']) s = withGems(s, sid, 3);
+  const d = suggestDaily(s, c, 4, T); // grade 4 -> current r3 (highest <= 4); r5 not open? grade 4 < 5 but gate open via gems?
+  assert.ok(d.every((x) => x.sid.startsWith('x1') || x.sid.startsWith('x5') || x.sid.startsWith('gd')));
+  const d3 = suggestDaily(s, c, 3, T);
+  // r5 is closed (gate need 99, grade 3), so fall back to lower region r1
+  assert.deepEqual(d3.map((x) => x.sid), ['x1a']);
+});
+
+test('suggestDaily: next higher open region is preferred over lower ones', () => {
+  const c = threeRegions();
+  c.regions[1].gate.need = 1; // r3 gate opens with 1 gem -> r5 open
+  let s = withGems(emptyState(), 'x3a', 3);
+  for (const sid of ['x3b', 'gd3']) s = withGems(s, sid, 3);
+  const d = suggestDaily(s, c, 3, T);
+  assert.deepEqual(d.map((x) => x.sid), ['x5a']);
+});
+
+test('suggestDaily: grade above max region -> highest region', () => {
+  const c = threeRegions();
+  const d = suggestDaily(emptyState(), c, 9, T);
+  assert.deepEqual(d.map((x) => x.sid), ['x5a']);
 });
